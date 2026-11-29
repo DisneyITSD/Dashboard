@@ -412,53 +412,15 @@ html[data-theme=dark] #mcsTable td.kc-mid,html[data-theme=dark] #agSumBody td.kc
 html[data-theme=dark] #mcsTable td.kc-low,html[data-theme=dark] #agSumBody td.kc-low{background:#3b1519!important;color:#fca5a5}
 
 /* Performance > Summary: Overall Metric Scorecard table */
-#ssStackTable tr.grp-head td:first-child,#ssMcsTable tr.grp-head td:first-child{background:#f3f6fd;color:var(--navy);font-weight:700;text-align:left}
-html[data-theme=dark] #ssStackTable tr.grp-head td:first-child,html[data-theme=dark] #ssMcsTable tr.grp-head td:first-child{background:#18233a;color:#c7d6ff}
-#ssStackTable tr.mt-month td:first-child,#ssMcsTable tr.mcs-month td:first-child{padding-left:32px;font-weight:500}
-#ssStackTable tr[class*="mo-"] td:first-child,#ssMcsTable tr[class*="mo-"] td:first-child{background:color-mix(in srgb,var(--mc) 14%,#fff);box-shadow:inset 5px 0 0 var(--mc),1px 0 0 var(--line);color:inherit}
-html[data-theme=dark] #ssStackTable tr[class*="mo-"] td:first-child,html[data-theme=dark] #ssMcsTable tr[class*="mo-"] td:first-child{background:color-mix(in srgb,var(--mc) 22%,var(--surface))}
-#ssMcsTable tr[class*="mo-"] td:not(.nodata){background:color-mix(in srgb,var(--mc) 14%,#fff)}
-html[data-theme=dark] #ssMcsTable tr[class*="mo-"] td:not(.nodata){background:color-mix(in srgb,var(--mc) 22%,var(--surface))}
-#ssStackTable tr[class*="mo-"] td:not(.nodata){background:color-mix(in srgb,var(--mc) 14%,#fff)!important}
-html[data-theme=dark] #ssStackTable tr[class*="mo-"] td:not(.nodata){background:color-mix(in srgb,var(--mc) 22%,var(--surface))!important}
-#ssStackTable{min-width:900px}
-#ssStackTable th{white-space:normal;text-align:center;vertical-align:bottom;cursor:pointer;user-select:none}
-#ssStackTable th small{display:block;font-weight:600;color:var(--blue);text-transform:none;letter-spacing:0}
-#ssStackTable td{text-align:center;white-space:nowrap}
-#ssStackTable td:first-child,#ssStackTable th:first-child{text-align:left;font-weight:600}
-#ssStackTable td.nodata{background:#4a4a4a;color:#fff;font-weight:600}
-#ssStackTable td.overall{font-weight:700}
-#ssStackTable td .rank{display:inline-block;min-width:28px;color:#64748b;font-weight:600}
-#ssStackTable .rank + small,#ssStackTable small.mo{color:var(--muted);font-weight:400;margin-left:4px;text-transform:none;letter-spacing:0;display:inline}
-#ssStackTable td.sc-good{color:#2e7d32;font-weight:600}
-#ssStackTable td.sc-mid{color:#b26a00;font-weight:600}
-#ssStackTable td.sc-low{color:#c62828;font-weight:600}
-#ssMcsTable{min-width:900px}
-#ssMcsTable th{white-space:normal;text-align:center;vertical-align:bottom;cursor:pointer;user-select:none}
-#ssMcsTable td{text-align:center;white-space:nowrap}
-#ssMcsTable td:first-child,#ssMcsTable th:first-child{text-align:left;font-weight:600}
-#ssMcsTable td.nodata{background:#4a4a4a;color:#fff;font-weight:600}
-#ssMcsTable td.kc-good{color:#2e7d32;font-weight:600}
-#ssMcsTable td.kc-mid{color:#b26a00;font-weight:600}
-#ssMcsTable td.kc-low{color:#c62828;font-weight:600}
-html[data-theme=dark] #ssMcsTable td.kc-good{color:#86efac}
-html[data-theme=dark] #ssMcsTable td.kc-mid{color:#fdba74}
-html[data-theme=dark] #ssMcsTable td.kc-low{color:#fca5a5}
-
 /* Unavailable Time page: colour legend + date picker */
 #lbprrTable td.ut-red{background:#fecaca;color:#7f1d1d;font-weight:600}
 #lbprrTable td.ut-yel{background:#fef08a;color:#713f12;font-weight:600}
 html[data-theme=dark] #lbprrTable td.ut-red{background:#7f1d1d;color:#fecaca}
 html[data-theme=dark] #lbprrTable td.ut-yel{background:#854d0e;color:#fef9c3}
-.ut-panel{min-width:270px;max-height:70vh;overflow:auto}
-.ut-panel .ut-h{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.ut-panel .ut-h button{padding:0;min-height:0;background:none;border:0;color:var(--blue);font-size:12px;font-weight:600;text-transform:none;letter-spacing:0}
-.ut-panel .ut-dates{max-height:200px;overflow:auto}
 #lbprrTable th{cursor:pointer;user-select:none;white-space:nowrap}
 #lbprrTable th:hover{filter:brightness(.96)}
 #lbprrTable .ut-arr{font-size:10px;margin-left:2px}
 #lbprrTable tr.ut-grp td{background:var(--paper,#f1f5f9);font-weight:700;font-size:14px;border-top:2px solid var(--line,#e5e7eb)}
-#lbprrTable tr.ut-sub td{font-weight:700;border-top:1px solid var(--line,#e5e7eb);background:var(--surface,#fff)}
 #lbprrTable tfoot td{position:sticky;bottom:0;z-index:10;font-weight:700;background:var(--surface,#fff);color:var(--ink,#111827);border-top:2px solid var(--line,#e5e7eb)}
 .ut-caret{display:inline-block;width:14px;font-size:11px;color:var(--muted);transition:transform .15s}
 #lbprrTable tr.ut-grp{cursor:pointer}
@@ -826,9 +788,7 @@ td.sc-good::before,td.sc-mid::before,td.sc-low::before{content:"";display:inline
 .lc-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(12,auto);grid-auto-flow:column;gap:10px;margin-top:15px}
 .lc-cell{padding:8px 10px;border-radius:8px;border-left:4px solid var(--c);background:var(--bg);color:var(--c);font-size:13px;min-width:0}
 .lc-cell small{display:block;margin-top:3px;font-size:11.5px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
-.lc-0{--c:#757575;--bg:#f1f2f4}.lc-1{--c:#1565c0;--bg:#e3f2fd}.lc-peak{--c:#e65100;--bg:#fff3e0}
-html[data-theme=dark] .lc-0{--c:#9ca3af;--bg:#1b2331}html[data-theme=dark] .lc-1{--c:#93c5fd;--bg:#16263d}html[data-theme=dark] .lc-peak{--c:#fdba74;--bg:#3a2a12}
-@media(max-width:900px){.lc-grid{grid-template-columns:repeat(2,1fr);grid-template-rows:none;grid-auto-flow:row}}
+.lc-0{--c:#757575;--bg:#f1f2f4}html[data-theme=dark] .lc-0{--c:#9ca3af;--bg:#1b2331}@media(max-width:900px){.lc-grid{grid-template-columns:repeat(2,1fr);grid-template-rows:none;grid-auto-flow:row}}
 @media(max-width:560px){.lc-grid{grid-template-columns:1fr}}
 .lc-grid.bk-grid{grid-template-rows:repeat(24,auto)}
 @media(max-width:900px){.lc-grid.bk-grid{grid-template-rows:none}}
@@ -1052,7 +1012,6 @@ html,body{height:100%}
 .main{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden}
 @media(max-width:900px){.main .tab-panel > .controls{top:var(--headh,58px)}}
 .gb-pair{position:relative}
-.wr-target{position:absolute;left:-4px;right:-4px;height:0;border-top:2px dashed #64748b;pointer-events:none}
 .wr-nav{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;color:var(--muted)}
 .wr-nav #wrNavLbl{font-weight:600;color:var(--ink);min-width:200px}
 .wr-btn{min-height:32px;padding:4px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer}
@@ -1066,12 +1025,6 @@ html,body{height:100%}
 .wr-head small{color:var(--muted);font-size:12px}
 .wr-head h2{margin:2px 0 0;font-size:24px;font-weight:700;color:var(--navy)}
 .wr-head .wr-week{font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap}
-.wr-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.wr-kpi{border-left:6px solid var(--c);background:var(--paper);border-radius:10px;padding:12px 16px}
-.wr-kpi small{display:block;color:var(--muted);font-size:12px}
-.wr-kpi b{display:block;font-size:34px;line-height:1.15;color:var(--c)}
-.wr-kpi .wr-sub{font-size:12px;color:var(--muted);margin-top:2px}
-.wr-kpi .wr-delta{font-size:12px;font-weight:600;margin-top:4px}
 .wr-two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
 .wr-note{font-size:12px;color:var(--muted);margin-top:8px}
 .wr-stack > * + *{margin-top:18px}
@@ -1096,10 +1049,7 @@ html[data-theme=dark] .wr-slide.wr-cover{box-shadow:0 0 0 1px #2f5666}
 .wr-q b{white-space:nowrap}
 .wr-q small{color:var(--muted);white-space:nowrap;font-size:13px}
 .wr-q small strong{color:var(--ink);font-size:15px}
-@media(max-width:900px){.wr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wr-two{grid-template-columns:1fr}}
-.meet-links{display:flex;flex-wrap:wrap;gap:10px}
-.meet-link{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--blue);font-size:13px;font-weight:600;text-decoration:none}
-.meet-link:hover{background:#eef2ff}
+@media(max-width:900px){.wr-two{grid-template-columns:1fr}}
 .back-pill{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 16px 8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--blue);font-size:13px;font-weight:600;text-decoration:none;box-shadow:0 1px 2px rgba(17,24,39,.06);transition:background .15s,transform .15s}
 .back-pill:hover{background:#eef2ff;transform:translateX(-2px)}
 .back-pill svg{width:16px;height:16px;flex:none}
@@ -1162,6 +1112,55 @@ html[data-theme=dark] .back-pill:hover{background:#1f2837}
 #leaveTrendTab .bar-lbl{font-size:12px}
 .flag-chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#fef3c7;color:#92400e;white-space:nowrap}
 .flag-chip.red{background:#fee2e2;color:#b91c1c}
+/* Current Month Scorecard: clickable rows, status filter and the agent side panel */
+#ssTable tbody tr.ss-row{cursor:pointer}
+#ssTable tbody tr.ss-row:hover td{filter:brightness(.96)}
+#ssTable tbody tr.ss-row:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+#ssTable tbody tr.ss-row td:first-child{font-weight:600;color:var(--navy)}
+.ss-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.ss-filter-lbl{font-size:12px;font-weight:700;color:var(--muted)}
+.ss-fchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface,#fff);color:inherit;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer}
+.ss-fchip b{padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.18);font-size:11px}
+.ss-fchip:hover{border-color:var(--blue)}
+.ss-fchip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.ss-fchip.on b{background:rgba(255,255,255,.28)}
+.ag-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9200}
+.ag-drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--surface,#fff);color:var(--ink,#1f2937);box-shadow:-8px 0 28px rgba(0,0,0,.28);z-index:9201;overflow-y:auto;padding:18px 20px 28px}
+.ag-drawer[hidden],.ag-bg[hidden]{display:none}
+.ag-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.ag-head h2{margin:0;font-size:19px}
+.ag-sub{margin-top:3px;font-size:13px;color:var(--muted)}
+.ag-x{border:0;background:transparent;color:inherit;font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
+.ag-sec{margin:20px 0 8px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.ag-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ag-tile{border-radius:10px;padding:10px 12px;border:1px solid var(--line);background:var(--surface,#fff)}
+.ag-tile small{display:block;font-size:12px}
+.ag-tile b{display:block;font-size:22px;margin:2px 0}
+.ag-tile em{display:block;font-style:normal;font-size:11px;opacity:.85}
+.ag-tile.sc-good{background:#e8f5e9;color:#2e7d32;border-color:#c8e6c9}
+.ag-tile.sc-mid{background:#fff8e1;color:#b26a00;border-color:#ffe0a3}
+.ag-tile.sc-low{background:#ffebee;color:#c62828;border-color:#ffcdd2}
+html[data-theme=dark] .ag-tile.sc-good{background:rgba(40,167,69,.18);color:#7ee09a;border-color:rgba(40,167,69,.4)}
+html[data-theme=dark] .ag-tile.sc-mid{background:rgba(255,152,0,.16);color:#ffc266;border-color:rgba(255,152,0,.4)}
+html[data-theme=dark] .ag-tile.sc-low{background:rgba(220,53,69,.18);color:#ff8a96;border-color:rgba(220,53,69,.4)}
+.ag-focus{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.ag-focus li{padding:8px 10px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:13px}
+.ag-focus li.red{background:#fee2e2;color:#b91c1c}
+.ag-focus li.ok{background:#e8f5e9;color:#2e7d32}
+html[data-theme=dark] .ag-focus li{background:rgba(245,158,11,.16);color:#fcd34d}
+html[data-theme=dark] .ag-focus li.red{background:rgba(220,53,69,.2);color:#ff8a96}
+html[data-theme=dark] .ag-focus li.ok{background:rgba(40,167,69,.18);color:#7ee09a}
+.ag-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:12px}
+.ag-cal .dow{text-align:center;color:var(--muted);font-weight:700}
+.ag-day{border-radius:6px;padding:4px 0;text-align:center;min-height:38px;background:rgba(127,127,127,.1)}
+.ag-day span{display:block;font-weight:700}
+.ag-day small{display:block;font-size:10px}
+.ag-day.blank{background:transparent}
+.ag-day.today{outline:2px solid var(--blue)}
+.ag-count{margin-top:8px;font-size:12px;color:var(--muted)}
+.ag-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.ag-btn{border:1px solid var(--line);background:var(--surface,#fff);color:inherit;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
+.ag-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
 html[data-theme=dark] .flag-chip{background:#4a3a0c;color:#fde68a}
 html[data-theme=dark] .flag-chip.red{background:#4c1d22;color:#fca5a5}
 /* "Data as of" note (filled from the Updates tab) */
@@ -1173,14 +1172,12 @@ html[data-theme=dark] .flag-chip.red{background:#4c1d22;color:#fca5a5}
 #dataUpdateNote .du-body{min-width:0;flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 #dataUpdateNote .du-label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#4b5b8a}
 #dataUpdateNote .du-pill{display:inline-block;padding:3px 11px;border-radius:999px;background:#2f5bea;color:#fff;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 1px 4px rgba(47,91,234,.35)}
-#dataUpdateNote .du-note{color:#3b4766}
 #dataUpdateNote .du-grid{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px;margin-top:2px}
 #dataUpdateNote .du-item{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 11px;border-radius:10px;background:rgba(255,255,255,.75);border:1px solid #d6e0fa}
 #dataUpdateNote .du-name{font-weight:700;color:#1d3557;font-size:13px}
 html[data-theme=dark] #dataUpdateNote{border-color:#33457a;background:linear-gradient(100deg,#16233f 0%,#231d42 100%);box-shadow:0 2px 12px rgba(0,0,0,.35);color:#e6eaf2}
 html[data-theme=dark] #dataUpdateNote .du-label{color:#9fb3e8}
 html[data-theme=dark] #dataUpdateNote .du-pill{background:#5b83ff;color:#0b1220;box-shadow:none}
-html[data-theme=dark] #dataUpdateNote .du-note{color:#c5cee0}
 html[data-theme=dark] #dataUpdateNote .du-item{background:rgba(255,255,255,.05);border-color:#2f3e63}
 html[data-theme=dark] #dataUpdateNote .du-name{color:#cfdcff}
 @media (prefers-reduced-motion:reduce){#dataUpdateNote{animation:none}}
@@ -1684,6 +1681,7 @@ html[data-theme=dark] #dataUpdateNote .du-name{color:#cfdcff}
     <div class="range-banner" id="ssCurNote"></div>
   </div>
   <div class="trk-legend" id="ssLegend"></div>
+  <div class="ss-filter" id="ssFilterBar"></div>
   <div class="panel">
     <div class="schedule-container">
       <table id="ssTable" class="nosort"><thead></thead><tbody></tbody></table>
@@ -2566,7 +2564,7 @@ function tabSkill() {
   return m;
 }
 const skillLookup = name => teamIdx.get(normName(name)) || tabSkill().get(normName(name)) || '';
-const SKILL_TABLES = ['ssTable', 'ssMcsTable', 'ssStackTable', 'qaTable', 'metricTable', 'mcsTable'];
+const SKILL_TABLES = ['ssTable', 'qaTable', 'metricTable', 'mcsTable'];
 function skillOfCell(c0) {
   const cl = c0.cloneNode(true);
   cl.querySelectorAll('small,.caret,.rank').forEach(x => x.remove());
@@ -4065,7 +4063,6 @@ const qaPct = v => {
   if (isNaN(n)) return null;
   return (!s.includes('%') && n <= 1) ? n * 100 : n;
 };
-const QA_ALL_AGENTS = 'All Agents';
 
 /* Month picker state. qaOpen holds the rows the user has opened: 'a|<agent>' and 'm|<agent>|<yyyy-mm>' */
 let qaSel = new Set(), qaSelInit = false, qaMonths = [];
@@ -4108,15 +4105,6 @@ function initQa() {
   });
 }
 
-/* Agent dropdown for the Performance pages: lists the agents in the current month / supervisor selection,
-   keeps the pick while it is still valid, and returns the chosen name ('' = all agents) */
-function fillAgentSelect(selId, names) {
-  const sel = $(selId), prev = sel.value;
-  const list = [...new Map(names.filter(Boolean).map(n => [normName(n), String(n).trim()])).values()].sort((a, b) => a.localeCompare(b));
-  sel.innerHTML = '<option value="">All Agents</option>' + list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
-  if (list.includes(prev)) sel.value = prev;
-  return sel.value;
-}
 /* Agent filter with tick boxes: tick one or more agents; nothing ticked = All Agents.
    Returns the Set of ticked agents (normName keys). The list follows the other filters; ticked agents that drop out of it are unticked. */
 const agMulti = {};
@@ -4881,7 +4869,6 @@ function buildMetric() {
 
   /* Only the columns in METRIC_SHOW are displayed */
   const cols = metricShowCols(metricMonthNums([...metricSel]));
-  const isPct = v => /^\d+(\.\d+)?%$/.test(v || '');
   table.tHead.innerHTML = '<tr>' + cols.map(i =>
     `<th onclick="sortBy('metric',${i})">${esc(metricHeads[i])}${metricWeightHtml(i, metricMonthNums([...metricSel]))}</th>`
   ).join('') + '</tr>';
@@ -5264,7 +5251,6 @@ let utGroupNames = [];      // agents currently shown as drop-down groups
 const utSortState = { k: 'date', asc: false, user: false };   // default: newest date first, then agent name
 const utSecs = s => { const m = clean(s).match(/^(\d+):(\d{2})(?::(\d{2}))?$/); return m ? +m[1] * 3600 + +m[2] * 60 + +(m[3] || 0) : null; };
 const utFmt = s => `${Math.floor(s / 3600)}:${pad(Math.floor(s % 3600 / 60))}:${pad(Math.round(s % 60))}`;
-const utMonthLabel = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 /* What a cell shows: Overbreak / Overlunch of 0:00:00 become blank */
 const utShow = (k, v) => (k === 'ob' || k === 'ol') && utSecs(v) === 0 ? '' : v;
 function utClass(k, v) {
@@ -5878,7 +5864,6 @@ function closeDisputeModal() {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('disputeModal') && !$('disputeModal').hidden) closeDisputeModal(); });
 
 const sumMonthName = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase();
-const sumMonthShort = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleDateString('en-US', { month: 'short' });
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 /* [green at or above, amber at or above] - same targets used elsewhere on this page */
 const SUM_BANDS = { att: [95, 91], qa: [95, 85], total: [85, 60], fcr: [10, 6] };
@@ -6003,14 +5988,6 @@ function agsumFindCol(name, keysAll) {
 }
 const AGSUM_KEY = 'ditsc_sup_agsum_agent';   // the chosen agent is remembered on this device only
 
-/* An average formatted the way the metric tables show that column */
-function agFmt(v, k) {
-  if (v == null) return '—';
-  if (k.kind === 'pct') return v.toFixed(2) + '%';
-  if (k.kind === 'num') return String(Number.isInteger(v) ? v : +v.toFixed(2));
-  const sec = Math.round(v);
-  return k.colons >= 2 ? `${Math.floor(sec / 3600)}:${pad(Math.floor(sec % 3600 / 60))}:${pad(sec % 60)}` : `${Math.floor(sec / 60)}:${pad(sec % 60)}`;
-}
 /* Team average of one column: the mean of every agent's (already combined) value */
 
 function renderAgSumMonthPicker() {
@@ -6121,13 +6098,11 @@ function buildAgentSummary() {
   const rankM = m => { const t = Date.parse(m + ' 1, 2000'); return isNaN(t) ? 0 : t; };
   const cRows = mcsRows.filter(r => inSel(r, cI.month));
   const myC = cRows.filter(r => normName(r[cI.agent]) === normName(a.name)).sort((p, q) => rankM(p[cI.month]) - rankM(q[cI.month]));
-  const cAll = multi ? mcsAggregate(cRows) : cRows;
   const myRow = !myC.length ? null : multi ? mcsAggregate(myC)[0] : myC[0];
-  const kindOf = i => { const k = metricColKind(i, mcsRows); return k.kind === 'text' && mcsIsSum(mcsHeads[i]) ? { kind: 'num' } : k; };
 
   /* Cards: attendance and QA over all the ticked months, points averaged, call / ticket counts added up */
   const me = sumRoll(a, selYm);
-  const f1 = v => v == null ? '—' : v.toFixed(1), pc = v => v == null ? '—' : v.toFixed(1) + '%';
+  const pc = v => v == null ? '—' : v.toFixed(1) + '%';
   const cardC = (title, val, color, sub, tip) => `<div class="card" style="--c:${color};cursor:default" ${tip ? `title="${esc(tip)}"` : ''}><h3>${title}</h3><div class="value">${val}</div><div class="pct">${sub}</div></div>`;
   const bc = b => BAND_COL[b] || '#1e88e5';
   /* Same eight cards, same order and same look as the Summary tab */
@@ -6291,7 +6266,7 @@ function trackerGridHtml(rows, monthOf, days, today) {
    Attendance = same rules as the Attendance tracker; Called Off / Vacation Leave = same counts as the Attendance trend tab (up to today only);
    QA = audits whose call date falls in the week; Stack ranking is monthly, so it shows the month to date.
    ===================================================================== */
-let wrInit = false, wrIdx = 0;
+let wrIdx = 0;
 const wrCache = { key: '', map: new Map() };
 const wrMon = ds => { const b = parseYMD(ds); return new Date(b.getFullYear(), b.getMonth(), b.getDate() - (b.getDay() + 6) % 7); };
 const wrAdd = (dt, n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
@@ -6498,12 +6473,6 @@ function buildWeeklyReportInner() {
   const head = title => `<div class="wr-head"><div><small>DITSC L1 English (Phone &amp; Chat) · Weekly report</small><h2>${esc(title)}</h2></div><div class="wr-week">${esc(rangeLbl)}</div></div>`;
   const slide = (title, body) => `<section class="wr-slide" data-title="${esc(title)}">${head(title)}${body}</section>`;
   const table = (cols, rowsHtml) => `<div class="schedule-container" style="height:auto;max-height:none"><table class="nosort"><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
-  const pairsChart = (items, gbStyle) => {     // Called Off + PTO bars
-    const max = Math.max(1, ...items.map(p => Math.max(p.co, p.vl)));
-    const bar = (p, k, lab) => `<div class="gb-bar" title="${esc(p.title)}: ${p[k]} ${lab} day${p[k] === 1 ? '' : 's'}">${p[k] ? `<span>${p[k]}</span>` : ''}<div style="height:${p[k] ? Math.max(3, p[k] / max * 100) : 0}%;background:${LV_COL[k]}"></div></div>`;
-    return `<div class="lv-legend"><span><i style="background:${LV_COL.co}"></i>Called Off</span><span><i style="background:${LV_COL.vl}"></i>PTO</span></div>
-      <div class="gb dense" style="${gbStyle};justify-content:center">${items.map(p => `<div class="gb-col"><div class="gb-pair">${bar(p, 'co', 'Called Off')}${bar(p, 'vl', 'PTO')}</div><div class="bar-lbl">${esc(p.lbl)}</div>${p.sub ? `<div class="gb-sub">${esc(p.sub)}</div>` : ''}</div>`).join('')}</div>`;
-  };
   const LATE_COL = '#f59e0b';
   const triChart = (items, gbStyle) => {      // Called Off + PTO + Late / Left early bars
     const max = Math.max(1, ...items.map(p => Math.max(p.co, p.vl, p.late)));
@@ -6762,7 +6731,7 @@ document.addEventListener('keydown', e => {
 function buildTracker() {
   const body = $('trackerBody');
   const trkSingle = trkSync();
-  const tv = $('trackerView').value, wk = tv === 'week', pre = perIsPreset(tv);
+  const tv = $('trackerView').value, pre = perIsPreset(tv);
   const rg = tv === 'range';
   $('trackerPrev').hidden = $('trackerNext').hidden = !trkSingle;
   $('trackerMonth').hidden = tv !== 'month'; $('trackerRangeBox').hidden = !rg; $('trackerWeek').hidden = true; $('trackerPerDate').hidden = true; $('trackerWeekLbl').hidden = !rg;
@@ -6934,135 +6903,7 @@ function wireSs() {
   });
 }
 
-/* Overall Metric Scorecard table for the ticked months: one row per agent; with several months counts are added up and rates / times averaged */
-/* Several months ticked: each agent is one collapsible row (the average); click it to show / hide the monthly scores */
-const ssOpen = new Set();
-let ssGroupWired = false;
-function wireSsGroups() {
-  if (ssGroupWired) return;
-  ssGroupWired = true;
-  ['ssMcsTable', 'ssStackTable'].forEach(id => $(id).addEventListener('click', e => {
-    const h = e.target.closest('tr.grp-head');
-    if (!h) return;
-    const g = h.dataset.g, k = id + ':' + g, open = !ssOpen.has(k);
-    open ? ssOpen.add(k) : ssOpen.delete(k);
-    h.classList.toggle('open', open);
-    $(id).querySelectorAll('tr[data-g]:not(.grp-head)').forEach(tr => { if (tr.dataset.g === g) tr.hidden = !open; });
-  }));
-}
-const ssMonRank = m => { const t = Date.parse(m + ' 1, 2000'); return isNaN(t) ? 0 : t; };
-let ssMcsSort = { col: -1, asc: true };
-function ssMcsSortBy(i) { ssMcsSort = { col: i, asc: ssMcsSort.col === i ? !ssMcsSort.asc : i === mcsI.agent }; buildScoreSummary(); }
-function buildSsMcs(selYms, bySup, q) {
-  const table = $('ssMcsTable'), I = mcsI, multi = selYms.length > 1;
-  const label = multi ? (selYms.length === ssMonths.length ? 'Year to date' : selYms.length + ' months') : ssYmLabel(selYms[0]);
-  $('ssMcsTitle').textContent = 'Overall Metric Scorecard · ' + label;
-  if (!mcsHeads.length || !mcsCols.length) {
-    table.tHead.innerHTML = '';
-    table.tBodies[0].innerHTML = '<tr><td style="text-align:left">No overall metric scorecard data loaded</td></tr>';
-    return;
-  }
-  const supBy = new Map(bySup.map(r => [normName(r.Name), r.Supervisor || 'Unassigned']));
-  const picked = mcsRows.filter(r => (I.month < 0 || selYms.some(t => ssMonthMatches(r[I.month], t))) && supBy.has(normName(r[I.agent])) && (!q || up(r[I.agent]).includes(q)));
-  const rows = multi ? mcsAggregate(picked) : picked.slice();
-  const { col, asc } = ssMcsSort, dir = asc ? 1 : -1;
-  rows.sort((a, b) => {
-    const c = col >= 0 ? col : I.agent, x = metricVal(a[c]), y = metricVal(b[c]);
-    if (x == null && y == null) return String(a[I.agent]).localeCompare(String(b[I.agent]));
-    if (x == null) return 1;
-    if (y == null) return -1;
-    return (dir * (typeof x === 'string' || typeof y === 'string' ? String(x).localeCompare(String(y)) : x - y)) || String(a[I.agent]).localeCompare(String(b[I.agent]));
-  });
-  const arrow = i => ssMcsSort.col === i ? (ssMcsSort.asc ? ' ▲' : ' ▼') : '';
-  table.tHead.innerHTML = '<tr>' + mcsCols.map(i => `<th onclick="ssMcsSortBy(${i})">${esc(mcsHeads[i])}${arrow(i)}</th>`).join('') + '</tr>';
-  wireSsGroups();
-  const byAg = new Map();
-  picked.forEach(r => { const k = normName(r[I.agent]); if (!byAg.has(k)) byAg.set(k, []); byAg.get(k).push(r); });
-  const mcsCells = (r, label) => {
-    const sc = supBy.get(normName(r[I.agent])) || 'Unassigned';
-    return mcsCols.map(i => {
-      if (i === I.agent) return `<td>${label}</td>`;
-      if (/no data/i.test(r[i] || '')) return '<td class="nodata">No Data</td>';
-      const b = i === I.sup ? '' : mcsBand(mcsHeads[i], r[i], r._n);
-      return `<td${b ? ` class="kc-${b}"` : ''}>${esc(i === I.sup ? sc : r[i]) || '—'}</td>`;
-    }).join('');
-  };
-  table.tBodies[0].innerHTML = rows.length ? rows.map(r => {
-    const sc = supBy.get(normName(r[I.agent])) || 'Unassigned', st = supStyle(sc);
-    if (!multi) return `<tr class="${supClass(sc)}" style="${st}">` + mcsCells(r, esc(r[I.agent])) + '</tr>';
-    const g = normName(r[I.agent]), open = ssOpen.has('ssMcsTable:' + g);
-    const list = (byAg.get(g) || []).slice().sort((x, y) => ssMonRank(x[I.month]) - ssMonRank(y[I.month]));
-    const tag = r._n && r._n < selYms.length ? ` <small class="mo" title="Totals / averages cover only the months this agent has data">(${r._n}/${selYms.length} mo)</small>` : '';
-    return `<tr class="grp-head sup-row${open ? ' open' : ''}" data-g="${esc(g)}" style="${st}" title="Click to show / hide the monthly scores">` + mcsCells(r, `<span class="caret"></span>${esc(r[I.agent])}${tag}`) + '</tr>' +
-      list.map(m => `<tr class="mcs-month${moClass(m[I.month])}" data-g="${esc(g)}" style="${st}"${open ? '' : ' hidden'}>` + mcsCells(m, esc(m[I.month] || '—')) + '</tr>').join('');
-  }).join('') : `<tr><td colspan="${mcsCols.length}" style="text-align:left">No agents found</td></tr>`;
-}
 
-/* Performance Stack Ranking table for the ticked months: one row per agent, ranked by total; with several months the scores are averaged */
-let ssStackSort = { col: -1, asc: false };
-function ssStackSortBy(i) { ssStackSort = { col: i, asc: ssStackSort.col === i ? !ssStackSort.asc : i === metricIdx.agent }; buildScoreSummary(); }
-function buildSsStack(selYms, bySup, q) {
-  const table = $('ssStackTable'), I = metricIdx, multi = selYms.length > 1;
-  const label = multi ? (selYms.length === ssMonths.length ? 'Year to date' : selYms.length + ' months') : ssYmLabel(selYms[0]);
-  $('ssStackTitle').textContent = 'Performance Stack Ranking · ' + label;
-  if (!metricHeads.length) {
-    table.tHead.innerHTML = '';
-    table.tBodies[0].innerHTML = '<tr><td style="text-align:left">No performance stack ranking data loaded</td></tr>';
-    return;
-  }
-  const supBy = new Map(bySup.map(r => [normName(r.Name), r.Supervisor || 'Unassigned']));
-  const picked = metricRows.filter(r => (I.month < 0 || selYms.some(t => ssMonthMatches(r[I.month], t))) && supBy.has(normName(r[I.agent])) && (!q || up(r[I.agent]).includes(q)));
-  const rows = multi ? metricAggregate(picked) : picked.slice();
-  const maxOf = metricHeads.map((_, i) => metricMax(i));
-
-  /* Rank = position by total (1 = best), kept even when the table is sorted by another column */
-  const totOf = r => I.total >= 0 ? metricVal(r[I.total]) : null;
-  const ranked = rows.filter(r => typeof totOf(r) === 'number').sort((a, b) => totOf(b) - totOf(a));
-  const rankOf = new Map();
-  ranked.forEach((r, n) => rankOf.set(r, n && totOf(r) === totOf(ranked[n - 1]) ? rankOf.get(ranked[n - 1]) : n + 1));
-
-  const { col, asc } = ssStackSort, dir = asc ? 1 : -1, sc = col >= 0 ? col : I.total;
-  rows.sort((a, b) => {
-    const x = metricVal(a[sc]), y = metricVal(b[sc]);
-    if (x == null && y == null) return String(a[I.agent]).localeCompare(String(b[I.agent]));
-    if (x == null) return 1;                                  // No Data always last
-    if (y == null) return -1;
-    return (dir * (typeof x === 'string' || typeof y === 'string' ? String(x).localeCompare(String(y)) : x - y)) || String(a[I.agent]).localeCompare(String(b[I.agent]));
-  });
-
-  const cols = metricShowCols(selYms.map(ym => +ym.slice(5, 7)));
-  const isPct = v => /^\d+(\.\d+)?%$/.test(v || '');
-  const arrow = i => sc === i ? (col >= 0 ? (asc ? ' ▲' : ' ▼') : ' ▼') : '';
-  table.tHead.innerHTML = '<tr>' + cols.map(i => `<th onclick="ssStackSortBy(${i})">${esc(metricHeads[i])}${arrow(i)}${metricWeightHtml(i, selYms.map(ym => +ym.slice(5, 7)))}</th>`).join('') + '</tr>';
-
-  wireSsGroups();
-  const byAg = new Map();
-  picked.forEach(r => { const k = normName(r[I.agent]); if (!byAg.has(k)) byAg.set(k, []); byAg.get(k).push(r); });
-  const cell = (r, i, mode) => {
-    const v = r[i], agentSup = supBy.get(normName(r[I.agent])) || 'Unassigned';
-    if (i === I.agent) {
-      if (mode === 'month') return `<td>${esc(r[I.month] || '—')}</td>`;
-      const rk = rankOf.get(r);
-      return `<td>${mode === 'head' ? '<span class="caret"></span>' : ''}${rk ? `<span class="rank">${rk}.</span> ` : ''}${esc(v)}${r._n && r._n < selYms.length ? ` <small class="mo" title="Averaged over the months this agent has data">(${r._n}/${selYms.length} mo)</small>` : ''}</td>`;
-    }
-    if (i === I.sup) return `<td>${esc(agentSup)}</td>`;
-    if (/no data/i.test(v)) return '<td class="nodata">No Data</td>';
-    const num = metricVal(v), mx = maxOf[i], bd = metricBand(i);
-    const cls = typeof num === 'number'
-      ? (bd ? (num >= bd.good ? ' sc-good' : num >= bd.mid ? ' sc-mid' : ' sc-low')
-            : mx ? (num / mx >= 0.9 ? ' sc-good' : num / mx >= 0.75 ? ' sc-mid' : ' sc-low') : '')
-      : '';
-    return `<td class="${i === I.total ? 'overall' : ''}${cls}"${bd ? ` title="${esc(bd.tip)}"` : ''}>${esc(v) || '—'}</td>`;
-  };
-  table.tBodies[0].innerHTML = rows.length ? rows.map(r => {
-    const sp = supBy.get(normName(r[I.agent])) || 'Unassigned', st = supStyle(sp);
-    if (!multi) return `<tr class="${supClass(sp)}" style="${st}">` + cols.map(i => cell(r, i)).join('') + '</tr>';
-    const g = normName(r[I.agent]), open = ssOpen.has('ssStackTable:' + g);
-    const list = (byAg.get(g) || []).slice().sort((x, y) => ssMonRank(x[I.month]) - ssMonRank(y[I.month]));
-    return `<tr class="grp-head mt-agent sup-row${open ? ' open' : ''}" data-g="${esc(g)}" style="${st}" title="Click to show / hide the monthly scores">` + cols.map(i => cell(r, i, 'head')).join('') + '</tr>' +
-      list.map(m => `<tr class="mt-month${moClass(m[I.month])}" data-g="${esc(g)}" style="${st}"${open ? '' : ' hidden'}>` + cols.map(i => cell(m, i, 'month')).join('') + '</tr>').join('');
-  }).join('') : `<tr><td colspan="${cols.length}" style="text-align:left">No agents found</td></tr>`;
-}
 
 /* Calls / tickets / FCR for the headline cards come from the same data the agent summary uses; cached because it spans every month */
 const ssSumCache = { key: '', D: null };
@@ -7320,7 +7161,6 @@ function buildLeaveTrend() {
   }
 }
 
-let ssExport = { ym: '', rows: [] };
 
 /* Current Month Scorecard: every agent for the CURRENT month only. The month picker doesn't change it; supervisor and search still do. */
 function buildSsCurrent(bySup, q, idx, today) {
@@ -7328,7 +7168,7 @@ function buildSsCurrent(bySup, q, idx, today) {
   const cym = today.slice(0, 7), [cy, cm] = cym.split('-').map(Number);
   const days = Array.from({ length: new Date(cy, cm, 0).getDate() }, (_, i) => ymd(new Date(cy, cm - 1, i + 1)));
   $('ssAgentsTitle').textContent = 'Current Month Scorecard · ' + ssYmLabel(cym);
-  $('ssCurNote').textContent = `📌 This table always shows the current month (${ssYmLabel(cym)}) only. It does not change with the month filter above; the supervisor filter and search still apply.`;
+  $('ssCurNote').textContent = `📌 This table always shows the current month (${ssYmLabel(cym)}) only. It does not change with the month filter above; the supervisor filter and search still apply. Click an agent to see their details.`;
 
   const qaBy = new Map();
   qaList.forEach(x => {
@@ -7374,7 +7214,7 @@ function buildSsCurrent(bySup, q, idx, today) {
     const info = days.map(d => attendanceFor(r, d, today, idx)), c = trackerSummary(info);
     const qs = qaBy.get(normName(r.Name)) || [], total = totalBy.has(normName(r.Name)) ? totalBy.get(normName(r.Name)) : null;
     const nk = normName(r.Name);
-    const a = { name: r.Name, sup: r.Supervisor || 'Unassigned', att: c.pct, qa: ssAvg(qs), audits: qs.length, wr: numOrNull(wrBy, nk), fcr: numOrNull(fcrBy, nk), mis: numOrNull(misBy, nk), total, rank: rankOf(total), low: [] };
+    const a = { name: r.Name, sup: r.Supervisor || 'Unassigned', att: c.pct, qa: ssAvg(qs), audits: qs.length, wr: numOrNull(wrBy, nk), fcr: numOrNull(fcrBy, nk), mis: numOrNull(misBy, nk), total, rank: rankOf(total), low: [], info };
     if (a.att != null && a.att < 95) a.low.push('Attendance');
     if (a.qa != null && a.qa < 95) a.low.push('QA');
     if (a.wr != null && a.wr < 75) a.low.push('Work Rate');
@@ -7386,19 +7226,26 @@ function buildSsCurrent(bySup, q, idx, today) {
     return a;
   });
 
+  ssAgents = new Map(data.map(a => [a.name, a]));
+  ssCtx = { cym, days, today, misPct, ranked: sorted.length };
+  if (!$('agDrawer').hidden && !ssAgents.has(agDrawerName)) agDrawerClose();
+  const stCount = k => k === '' ? data.length : k === 'flag' ? data.filter(a => a.flagsN).length : data.filter(a => ssStatusOf(a) === k).length;
+  $('ssFilterBar').innerHTML = '<span class="ss-filter-lbl">Show:</span>' + SS_FILTERS.map(([k, t]) => `<button type="button" class="ss-fchip${ssFlt === k ? ' on' : ''}" onclick="ssSetFlt('${k}')" title="${SS_FILTER_TIP[k]}" aria-pressed="${ssFlt === k}">${t}<b>${stCount(k)}</b></button>`).join('');
+  const shown = ssFlt ? data.filter(a => ssFlt === 'flag' ? a.flagsN : ssStatusOf(a) === ssFlt) : data;
+
   const cols = [['name', '👤 Agent'], ['sup', '🧑‍💼 Supervisor'], ['att', '🗓️ Attendance'], ['qa', '✅ QA avg'], ['wr', '💼 Work Rate'], ['fcr', '🎯 FCR'], ['mis', '🔀 Misroutes'], ['total', '🏆 Stack Rank'], ['rank', '# Rank'], ['flagsN', '🚩 Coaching']];
   const arrow = c => ssSort.col === c ? (ssSort.asc ? ' ▲' : ' ▼') : '';
   head.innerHTML = '<tr>' + cols.map(([k, t]) => `<th onclick="ssSortBy('${k}')">${t}${arrow(k)}</th>`).join('') + '</tr>';
   const dir = ssSort.asc ? 1 : -1;
-  data.sort((a, b) => {
+  shown.sort((a, b) => {
     const x = a[ssSort.col], y = b[ssSort.col];
     if (x == null && y == null) return a.name.localeCompare(b.name);
     if (x == null) return 1;
     if (y == null) return -1;
     return dir * (typeof x === 'string' ? x.localeCompare(y) : x - y) || a.name.localeCompare(b.name);
   });
-  body.innerHTML = data.length ? data.map(a => `<tr class="${supClass(a.sup)}" style="${supStyle(a.sup)}">
-    <td>${esc(a.name)}</td><td>${esc(a.sup)}</td>
+  body.innerHTML = shown.length ? shown.map(a => `<tr class="ss-row ${supClass(a.sup)}" data-n="${esc(a.name)}" tabindex="0" style="${supStyle(a.sup)}">
+    <td title="Click to see this agent's details">${esc(a.name)}</td><td>${esc(a.sup)}</td>
     <td class="${ssAttBand(a.att).trim()}" title="Hours worked / hours expected">${ssFmt(a.att)}${a.att != null && a.att < 95 ? ssFlag : ''}</td>
     <td class="${qaBand(a.qa).trim()}" title="${QA_TIP}">${ssFmt(a.qa)}${a.qa != null && a.qa < 95 ? ssFlag : ''}</td>
     <td class="${ssWrBand(a.wr).trim()}" title="Green: >=75% | Amber: 70-74.9% | Red: below 70%">${ssFmt(a.wr)}${a.wr != null && a.wr < 75 ? ssFlag : ''}</td>
@@ -7407,8 +7254,89 @@ function buildSsCurrent(bySup, q, idx, today) {
     <td class="${ssTotBand(a.total).trim()}" title="Green: >=85 pts | Amber: 60-84 pts | Red: <60 pts">${ssFmt(a.total, 1, '')}</td>
     <td>${a.rank ? `${a.rank} <small>of ${sorted.length}</small>` : '—'}</td>
     <td title="${a.flagsN ? 'Below target on: ' + a.low.join(', ') : 'On target'}">${a.flagsN >= 1 ? `<span class="flag-chip${a.flagRed ? ' red' : ''}">${a.flagRed ? '● ' : ''}🚩 ${a.low.join(' + ')}</span>` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('')
-    : '<tr><td colspan="10" style="text-align:left">No agents found</td></tr>';
+    : `<tr><td colspan="10" style="text-align:left">${ssFlt ? 'No agents match this filter' : 'No agents found'}</td></tr>`;
+  body.onclick = e => { const tr = e.target.closest('tr[data-n]'); if (tr) ssOpenAgent(tr.dataset.n); };
+  body.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-n]')) { e.preventDefault(); ssOpenAgent(e.target.dataset.n); } };
 }
+
+/* ===== Current Month Scorecard: status filter + agent side panel ===== */
+let ssFlt = '';   // '' = everyone | 'flag' = any coaching flag | 'red' | 'amber' | 'ok'
+let ssAgents = new Map(), ssCtx = { cym: '', days: [], today: '', misPct: false, ranked: 0 }, agDrawerName = '', agDrawerOpener = null;
+const ssStatusOf = a => a.flagRed ? 'red' : a.flagsN ? 'amber' : 'ok';
+const SS_FILTERS = [['', 'All'], ['flag', '🚩 Needs coaching'], ['red', '🔴 Red'], ['amber', '🟠 Amber'], ['ok', '🟢 On target']];
+const SS_FILTER_TIP = { '': 'Every agent', flag: 'Below target on at least one measure', red: 'At least one measure is in the red band', amber: 'Below target, but nothing in the red band', ok: 'On target on every measure' };
+function ssSetFlt(k) { ssFlt = ssFlt === k ? '' : k; buildScoreSummary(); }
+
+const AG_MEASURES = [
+  { k: 'att', label: 'Attendance', icon: '🗓️', green: 95, red: 91, hi: true, band: ssAttBand },
+  { k: 'qa', label: 'QA avg', icon: '✅', green: 95, red: 85, hi: true, band: qaBand },
+  { k: 'wr', label: 'Work Rate', icon: '💼', green: 75, red: 70, hi: true, band: ssWrBand },
+  { k: 'fcr', label: 'FCR', icon: '🎯', green: 82, red: 60, hi: true, band: ssFcrBand },
+  { k: 'mis', label: 'Misroutes', icon: '🔀', green: 1.03, red: 2, hi: false, band: ssMrrBand }
+];
+const agVal = (a, m) => { const v = a[m.k]; return v == null ? '—' : m.k === 'mis' ? (ssCtx.misPct ? ssFmt(v, 2) : (Number.isInteger(v) ? v : +v.toFixed(2))) : ssFmt(v); };
+/* null when the measure has no target / no data; otherwise how far it is from the target */
+const agGap = (a, m) => {
+  const v = a[m.k];
+  if (v == null || (m.k === 'mis' && !ssCtx.misPct)) return null;
+  const below = m.hi ? v < m.green : v >= m.green;
+  return { below, red: m.hi ? v < m.red : v >= m.red, text: m.hi ? `${(m.green - v).toFixed(1)} pts below the ${m.green}% target` : `${(v - m.green).toFixed(2)} pts over the ${m.green}% limit` };
+};
+
+function ssOpenAgent(name) {
+  const a = ssAgents.get(name); if (!a) return;
+  const C = ssCtx, st = ssStatusOf(a), team = teamIdx.get(normName(a.name)) || 'Phone';
+  agDrawerName = name; agDrawerOpener = document.activeElement;
+  const tiles = AG_MEASURES.map(m => {
+    const g = agGap(a, m);
+    const goal = m.k === 'mis' ? (C.misPct ? `Target: below ${m.green}%` : 'The lower the better') : `Target: ${m.green}% or more`;
+    return `<div class="ag-tile ${g ? m.band(a[m.k]).trim() : ''}"><small>${m.icon} ${m.label}</small><b>${agVal(a, m)}${g && g.below ? ' 🚩' : ''}</b><em>${goal}</em></div>`;
+  }).join('') + `<div class="ag-tile ${ssTotBand(a.total).trim()}"><small>🏆 Stack Rank</small><b>${ssFmt(a.total, 1, ' pts')}</b><em>${a.rank ? `# ${a.rank} of ${C.ranked}` : 'Not ranked yet'} · 85 pts = on target</em></div>`;
+  const gaps = AG_MEASURES.map(m => ({ m, g: agGap(a, m) })).filter(x => x.g && x.g.below).sort((p, q) => q.g.red - p.g.red);
+  const focus = gaps.length
+    ? gaps.map(x => `<li class="${x.g.red ? 'red' : ''}"><b>${x.m.label}</b> ${agVal(a, x.m)} · ${x.g.text}</li>`).join('')
+    : '<li class="ok">✅ On target on every measure this month.</li>';
+  const c = trackerSummary(a.info), first = parseYMD(C.days[0]).getDay();
+  const cal = 'SMTWTFS'.split('').map(d => `<div class="dow">${d}</div>`).join('')
+    + Array(first).fill('<div class="ag-day blank"></div>').join('')
+    + a.info.map((i, n) => {
+      const mark = i.kind === 'present' ? '✔' : i.kind === 'upcoming' ? '○' : i.kind === 'off' ? '' : (i.code || '') + (i.estimated ? '*' : '');
+      return `<div class="ag-day st-${i.kind}${C.days[n] === C.today ? ' today' : ''}" title="${esc(actualTip(i))}"><span>${n + 1}</span>${mark ? `<small>${esc(mark)}</small>` : ''}</div>`;
+    }).join('');
+  const chip = st === 'ok' ? '<span class="flag-chip" style="background:#e8f5e9;color:#2e7d32">✅ On target</span>'
+    : `<span class="flag-chip${st === 'red' ? ' red' : ''}">${st === 'red' ? '● ' : ''}🚩 Needs coaching</span>`;
+  $('agDrawer').innerHTML = `<div class="ag-head"><div><h2 id="agDrawerTitle">${esc(a.name)}</h2>
+      <div class="ag-sub">${esc(a.sup)} · ${esc(team)} · ${ssYmLabel(C.cym)}</div><div style="margin-top:8px">${chip}</div></div>
+      <button type="button" class="ag-x" onclick="agDrawerClose()" aria-label="Close">×</button></div>
+    <div class="ag-sec">Scores</div><div class="ag-tiles">${tiles}</div>
+    <div class="ag-sec">Coaching focus</div><ul class="ag-focus">${focus}</ul>
+    <div class="ag-sec">Attendance this month</div><div class="ag-cal">${cal}</div>
+    <div class="ag-count">${c.expected} shifts expected · ✓ ${c.present} · ◐ ${c.partial} · ✕ ${c.absent} · 🌴 ${c.leave}. Hover a day for the log-in / log-out times.</div>
+    <div class="ag-actions"><button type="button" class="ag-btn primary" onclick="agOpenSummary()">Open full Agent Summary →</button>
+      <button type="button" class="ag-btn" onclick="agCopy()">📋 Copy summary</button></div>`;
+  $('agDrawerBg').hidden = false; $('agDrawer').hidden = false;
+  $('agDrawer').scrollTop = 0; $('agDrawer').querySelector('.ag-x').focus();
+}
+function agDrawerClose() {
+  $('agDrawer').hidden = true; $('agDrawerBg').hidden = true;
+  if (agDrawerOpener && agDrawerOpener.isConnected && agDrawerOpener.focus) agDrawerOpener.focus();
+  agDrawerOpener = null;
+}
+function agOpenSummary() {
+  const n = agDrawerName; agDrawerOpener = null; agDrawerClose();
+  try { localStorage.setItem(AGSUM_KEY, n); } catch (e) {}
+  const sel = $('agSumAgent'), sup = $('agSumSup');
+  if (sup && [...sup.options].some(o => o.value === ALL)) sup.value = ALL;
+  if (sel) sel.value = [...sel.options].some(o => o.value === n) ? n : '';
+  showTab('agentSumTab');
+}
+function agCopy() {
+  const a = ssAgents.get(agDrawerName); if (!a) return;
+  const lines = [`${a.name} (${a.sup}) - ${ssYmLabel(ssCtx.cym)}`].concat(AG_MEASURES.map(m => { const g = agGap(a, m); return `${m.label}: ${agVal(a, m)}${g && g.below ? ' 🚩 ' + g.text : ''}`; }),
+    [`Stack Rank: ${ssFmt(a.total, 1, ' pts')}${a.rank ? ` (# ${a.rank} of ${ssCtx.ranked})` : ''}`]);
+  (navigator.clipboard ? navigator.clipboard.writeText(lines.join('\n')) : Promise.reject()).then(() => toast('Summary copied'), () => toast('Could not copy'));
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('agDrawer').hidden) agDrawerClose(); });
 
 function buildScoreSummary() {
   const body = $('ssTable').tBodies[0], head = $('ssTable').tHead;
@@ -7544,7 +7472,6 @@ function buildScoreSummary() {
     a.flagsN = a.low.length;
     a.flagRed = ((a.att != null && a.att < 91) + (a.qa != null && a.qa < 85)) >= 2;
   });
-  const medalOf = new Map(top3.map((a, n) => [a.name, medals[n][0]]));
 
   /* Today's staffing (always the real today, filtered by supervisor) */
   const todayInfo = bySup.map(r => attendanceFor(r, today, today, idx));
@@ -8086,5 +8013,7 @@ function qsCopy() {
   (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('QA result copied'), () => toast('Could not copy'));
 }
 </script>
+<div class="ag-bg" id="agDrawerBg" onclick="agDrawerClose()" hidden></div>
+<aside class="ag-drawer" id="agDrawer" role="dialog" aria-modal="true" aria-labelledby="agDrawerTitle" hidden></aside>
 </body>
 </html>
