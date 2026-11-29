@@ -1219,7 +1219,7 @@ html[data-theme=dark] #dataUpdateNote .du-name{color:#cfdcff}
 <aside class="side">
   <div class="brand" title="One Team. One Goal. Endless Magic.">
     <img src="logo.gif" class="logo" alt="Logo" onerror="this.style.display='none'">
-    <div><div class="title">DITSC L1 English</div><div class="subtitle">Phone</div></div>
+    <div><div class="title">DITSC L1 English</div><div class="subtitle" id="teamSubtitle">Phone</div></div>
   </div>
   <nav class="tabs" aria-label="Main">
     <div class="nav-group" data-group="Overview">
@@ -2602,6 +2602,8 @@ function initSkillCols() {
 function syncTeamButtons() {
   document.querySelectorAll('.team-seg button').forEach(b => { const on = b.dataset.team === curTeam; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const l = $('teamLbl'); if (l) l.textContent = TEAM_LABEL[curTeam] || '';
+  const st = $('teamSubtitle'); if (st) st.textContent = curTeam;
+  document.title = 'DITSC L1 English - ' + curTeam + ' Dashboard';
 }
 function setTeam(t) {
   if (t === curTeam) return;
@@ -2759,6 +2761,8 @@ function misRowsHtml(rows) {
       <td>${esc(x.supervisor) || '—'}</td>
     </tr>`).join('') : `<tr><td colspan="8">${esc(loadErrors.misroutes || 'No misroutes found')}</td></tr>`;
 }
+/* Misroutes follow the Phone / Chat switch: the agent's team comes from the roster, else the Skill column of the other tabs, else Phone */
+const misInTeam = n => curTeam === 'All' || (teamIdx.get(misNorm(n)) || tabSkill().get(misNorm(n)) || 'Phone') === curTeam;
 function misSupMap() {
   const m = new Map();
   [...(typeof RAW !== 'undefined' && RAW.ph || phData), ...(typeof RAW !== 'undefined' && RAW.est || estData)].forEach(r => { if (r.Name && r.Supervisor) m.set(normName(r.Name), r.Supervisor); });
@@ -2774,7 +2778,7 @@ function buildMisroutes() {
   const sup = misFillSup(), R = perRecRange('misPer'), q = up($('misSearch').value);
   const bySup = misSupMap();
   const rows = misrouteRows.map(x => ({ ...x, supervisor: bySup.get(misNorm(x.agent)) || '' }))
-    .filter(x => (sup === ALL || x.supervisor === sup) && perInRange(x.date, R) && (!q || up(x.agent).includes(q) || up(x.incident).includes(q)))
+    .filter(x => misInTeam(x.agent) && (sup === ALL || x.supervisor === sup) && perInRange(x.date, R) && (!q || up(x.agent).includes(q) || up(x.incident).includes(q)))
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.agent.localeCompare(b.agent));
   $('misTable').tBodies[0].innerHTML = misRowsHtml(rows);
   $('misCount').textContent = rows.length;
@@ -4669,7 +4673,7 @@ const PERP_DATES = {
   pto: () => perDm(ptoList, r => normalizeDate(r['EST Date'])),
   calledOff: () => perDm(calledOffList, r => normalizeDate(r['EST Date'])),
   late: () => perDm(lateRows(), x => x.date),
-  mis: () => perDm(misrouteRows, x => x.date),
+  mis: () => perDm(misrouteRows.filter(x => misInTeam(x.agent)), x => x.date),
   lbprr: () => perDm(lbprrRows(), x => x.date),
   lvp: () => [...perDm(ptoList, r => normalizeDate(r['EST Date'])), ...perDm(calledOffList, r => normalizeDate(r['EST Date']))],
   trk: () => [...loliIdx.values()].flatMap(a => a.map(x => x.date)),
