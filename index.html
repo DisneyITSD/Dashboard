@@ -644,7 +644,7 @@ body{font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;background:var(
 @media(prefers-reduced-motion:reduce){.nav-items,.chev{transition:none}}
 
 /* Page header */
-.page-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:30px 36px 18px;margin-bottom:6px;border-bottom:1px solid var(--line);background:var(--surface)}
+.page-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 36px 12px;margin-bottom:6px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:40}   /* stays on screen while scrolling */
 .page-head h1{margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
 .page-head .crumb{font-size:13px;color:var(--muted);margin-bottom:4px}.page-head .crumb:empty{display:none}
 .main .tab-panel:first-of-type{padding-top:0}
@@ -1010,7 +1010,7 @@ html[data-theme=dark] .panel.warn h3,html[data-theme=dark] .panel.warn .attn li 
 html,body{height:100%}
 .app{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .main{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden}
-@media(max-width:900px){.main .tab-panel > .controls{top:var(--headh,58px)}}
+.main .tab-panel > .controls{top:var(--headh,70px)}   /* sits right under the pinned top bar */
 .gb-pair{position:relative}
 .wr-nav{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;color:var(--muted)}
 .wr-nav #wrNavLbl{font-weight:600;color:var(--ink);min-width:200px}
@@ -1206,6 +1206,76 @@ html[data-theme=dark] #dataUpdateNote .du-name{color:#cfdcff}
 .kpi-wt{background:var(--blue);color:#fff;font-weight:800;font-size:13px;line-height:1;padding:4px 11px;border-radius:999px;letter-spacing:.2px;box-shadow:0 1px 3px rgba(37,99,235,.35)}
 .hd-wt{color:var(--blue);font-weight:700;text-transform:none;letter-spacing:0}
 .kpi-outro{margin:8px 0 0;padding-top:9px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;font-style:italic}
+
+/* Scorecard extras: tools row, columns menu, quick agent search */
+.ss-bar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between}
+.ss-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.ss-tools .msel{display:inline-block}
+.ss-tools .msel-panel{left:auto;right:0;min-width:210px;background:var(--surface,#fff);color:var(--ink,#1f2937)}
+.ss-tools .msel-panel label:hover{background:rgba(30,136,229,.12)}
+.ss-fchip kbd{font:inherit;font-size:11px;padding:0 5px;border:1px solid var(--line,#d1d5db);border-radius:4px;background:rgba(127,127,127,.12)}
+#ssTable.ss-cols-custom{min-width:0}
+#ssTable.ss-cols-custom th,#ssTable.ss-cols-custom td{width:auto!important;text-align:center!important}
+#ssTable.ss-cols-custom [data-k="name"],#ssTable.ss-cols-custom [data-k="sup"],#ssTable.ss-cols-custom [data-k="flagsN"]{text-align:left!important}
+#ssTable.ss-cols-custom th[data-k="name"]{width:18%!important}
+.fnd-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:9400;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px}
+.fnd-bg[hidden]{display:none}
+.fnd-box{width:min(560px,100%);background:var(--surface,#fff);color:var(--ink,#1f2937);border:1px solid var(--line,#e5e7eb);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden}
+.fnd-box #fndInput{display:block;width:100%;border:0;border-bottom:1px solid var(--line,#e5e7eb);border-radius:0;padding:16px 18px;font-size:16px;background:transparent;color:inherit;outline:none}
+.fnd-list{list-style:none;margin:0;padding:6px;max-height:50vh;overflow:auto}
+.fnd-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+.fnd-item small{font-weight:400;opacity:.75;font-size:12px}
+.fnd-item.on{background:var(--blue,#1e88e5);color:#fff}
+.fnd-empty{padding:14px 18px;color:var(--muted,#6b7280);font-size:14px}
+.fnd-foot{display:flex;gap:16px;padding:8px 14px;border-top:1px solid var(--line,#e5e7eb);font-size:12px;color:var(--muted,#6b7280)}
+.fnd-foot kbd{font:inherit;font-size:11px;padding:0 5px;margin-right:4px;border:1px solid var(--line,#d1d5db);border-radius:4px}
+
+/* Summary: full Quality Assurance, Metric Scorecard and Stack Ranking tables (same look as their own pages) */
+#ssQaTable td.qa-score{font-weight:700;white-space:nowrap}
+#ssQaTable th:not(:first-child),#ssQaTable td:not(:first-child){text-align:center}
+#ssQaTable td.sc-good{background:#e8f5e9;color:#2e7d32}
+#ssQaTable td.sc-mid{background:#fff8e1;color:#b26a00}
+#ssQaTable td.sc-low{background:#ffebee;color:#c62828}
+#ssQaTable td .rank{display:inline-block;min-width:28px;color:#64748b;font-weight:600}
+#ssQaTable tr.grp-head td:first-child{background:#eef6ff;color:var(--navy);font-weight:700}
+#ssQaTable tr.qa-month td:first-child{padding-left:32px;background:#f8fafc;font-weight:600}
+#ssQaTable tr.qa-audit td:first-child{padding-left:56px;font-weight:400;color:#334155}
+#ssQaTable tr.qa-audit{cursor:pointer}
+#ssQaTable tr.qa-audit:hover td{filter:brightness(.97)}
+#ssQaTable tr.qa-audit td:first-child{text-decoration:underline dotted;text-underline-offset:3px}
+#ssMetricTable th{white-space:normal;text-align:center;vertical-align:bottom}
+#ssMetricTable th small{display:block;font-weight:600;color:var(--blue);text-transform:none;letter-spacing:0}
+#ssMetricTable td{text-align:center;white-space:nowrap}
+#ssMetricTable td:first-child{text-align:left;font-weight:600}
+#ssMetricTable td.nodata{background:#4a4a4a;color:#fff;font-weight:600}
+#ssMetricTable td.overall{font-weight:700}
+#ssMetricTable td .rank{display:inline-block;min-width:28px;color:#64748b;font-weight:600}
+#ssMetricTable .rank + small,#ssMetricTable small.mo{color:var(--muted);font-weight:400;margin-left:4px;text-transform:none;letter-spacing:0;display:inline}
+#ssMcsTable th{white-space:normal;text-align:center;vertical-align:bottom}
+#ssMcsTable td{text-align:center;white-space:nowrap}
+#ssMcsTable td:first-child{text-align:left;font-weight:600}
+#ssMcsTable th:first-child,#ssMcsTable td:first-child{position:sticky;left:0;background:#fff;box-shadow:1px 0 0 var(--line)}
+#ssMcsTable th:first-child{z-index:12}
+#ssMcsTable td:first-child{z-index:5}
+#ssMcsTable tr.mcs-month td:first-child{padding-left:28px;font-weight:500}
+#ssMetricTable tr.grp-head td:first-child,#ssMcsTable tr.grp-head td:first-child{background:#eef6ff;color:var(--navy);font-weight:700;text-align:left}
+#ssMetricTable tr.mt-month td:first-child{padding-left:32px;font-weight:500}
+#ssMetricTable td.sc-good{background:#e8f5e9;color:#2e7d32;font-weight:600}
+#ssMetricTable td.sc-mid{background:#fff8e1;color:#b26a00;font-weight:600}
+#ssMetricTable td.sc-low{background:#ffebee;color:#c62828;font-weight:600}
+#ssMcsTable td.kc-good{background:#e8f5e9!important;color:#2e7d32;font-weight:600}
+#ssMcsTable td.kc-mid{background:#fff8e1!important;color:#b26a00;font-weight:600}
+#ssMcsTable td.kc-low{background:#ffebee!important;color:#c62828;font-weight:600}
+html[data-theme=dark] #ssMcsTable td.kc-good{background:#12301b!important;color:#86efac}
+html[data-theme=dark] #ssMcsTable td.kc-mid{background:#3a2a12!important;color:#fdba74}
+html[data-theme=dark] #ssMcsTable td.kc-low{background:#3b1519!important;color:#fca5a5}
+.ss-full{margin-bottom:6px}
+.ss-full .schedule-container{height:960px;max-height:none}   /* header + at least 20 agent rows (about 43px each) */
+#scoreSumTab > .panel > .schedule-container{height:1040px;max-height:none}   /* current month table: header + at least 20 agent rows (48px each) */
+.ss-tools .msel-panel.tbl-cols{max-height:340px;overflow:auto}
+.ss-full th{cursor:pointer}
+.sum-h .sum-link{margin-left:auto;font-size:12px;font-weight:600;padding:3px 12px;border:1px solid var(--line,#d1d5db);border-radius:999px;background:transparent;color:var(--blue,#1e88e5);cursor:pointer}
+.sum-h .sum-link:hover{background:rgba(30,136,229,.12)}
 </style>
 </head>
 
@@ -1661,10 +1731,10 @@ html[data-theme=dark] #dataUpdateNote .du-name{color:#cfdcff}
   </div>
   <div id="ssTopWrap" hidden>
     <div id="ssRange" class="range-banner"></div>
-    <div class="stats sum-cards" id="ssCards"></div>
+    <h3 class="sum-h">Monthly trend</h3>
+    <div class="sum-grid3" id="ssTrend"></div>
 
-    <h3 class="sum-h" id="ssTodayTitle">Today's staffing</h3>
-    <div class="daily-summary" id="ssToday"></div>
+    <div class="stats sum-cards" id="ssCards"></div>
 
     <h3 class="sum-h">Top performers</h3>
     <div class="podium" id="ssPodium"></div>
@@ -1674,21 +1744,42 @@ html[data-theme=dark] #dataUpdateNote .du-name{color:#cfdcff}
     <h3 class="sum-h">Needs attention</h3>
     <div class="sum-grid3" id="ssAttn"></div>
 
-    <h3 class="sum-h">Monthly trend</h3>
-    <div class="sum-grid3" id="ssTrend"></div>
-
     <h3 class="sum-h" id="ssAgentsTitle">Current Month Scorecard</h3>
     <div class="range-banner" id="ssCurNote"></div>
   </div>
   <div class="trk-legend" id="ssLegend"></div>
-  <div class="ss-filter" id="ssFilterBar"></div>
+  <div class="ss-bar">
+    <div class="ss-filter" id="ssFilterBar"></div>
+    <div class="ss-tools" id="ssTools">
+      <button type="button" class="ss-fchip" onclick="fndOpen()" title="Jump to any agent (press / anywhere)">🔍 Find agent <kbd>/</kbd></button>
+      <div class="msel" id="ssColWrap"><button type="button" class="ss-fchip" id="ssColBtn" aria-haspopup="true">⚙ Columns ▾</button><div class="msel-panel" id="ssColPanel" hidden></div></div>
+      <button type="button" class="ss-fchip" onclick="ssCopyLink()" title="Copy a link that opens this exact view">🔗 Copy link</button>
+      <button type="button" class="ss-fchip" onclick="ssResetView()" title="Clear the filters, search and sorting">↺ Reset view</button>
+    </div>
+  </div>
   <div class="panel">
     <div class="schedule-container">
       <table id="ssTable" class="nosort"><thead></thead><tbody></tbody></table>
     </div>
   </div>
+  <div id="ssFullWrap" hidden>
+    <h3 class="sum-h">Quality Assurance <button type="button" class="sum-link" onclick="ssGoTab('qaTab')">Open page →</button></h3>
+    <div class="daily-summary" id="ssQaMeta"></div>
+    <div class="ss-tools"><div class="msel" id="ssQaTableColWrap"><button type="button" class="ss-fchip" id="ssQaTableColBtn" aria-haspopup="true">⚙ Columns ▾</button><div class="msel-panel tbl-cols" id="ssQaTableColPanel" hidden></div></div></div>
+    <div class="panel ss-full"><div class="schedule-container"><table id="ssQaTable"><thead></thead><tbody></tbody></table></div></div>
+
+    <h3 class="sum-h">Metric Scorecard <button type="button" class="sum-link" onclick="ssGoTab('mcsTab')">Open page →</button></h3>
+    <div class="daily-summary" id="ssMcsMeta"></div>
+    <div class="ss-tools"><div class="msel" id="ssMcsTableColWrap"><button type="button" class="ss-fchip" id="ssMcsTableColBtn" aria-haspopup="true">⚙ Columns ▾</button><div class="msel-panel tbl-cols" id="ssMcsTableColPanel" hidden></div></div></div>
+    <div class="panel ss-full"><div class="schedule-container"><table id="ssMcsTable"><thead></thead><tbody></tbody></table></div></div>
+
+    <h3 class="sum-h">Stack Ranking <button type="button" class="sum-link" onclick="ssGoTab('metricTab')">Open page →</button></h3>
+    <div class="daily-summary" id="ssMetricMeta"></div>
+    <div class="ss-tools"><div class="msel" id="ssMetricTableColWrap"><button type="button" class="ss-fchip" id="ssMetricTableColBtn" aria-haspopup="true">⚙ Columns ▾</button><div class="msel-panel tbl-cols" id="ssMetricTableColPanel" hidden></div></div></div>
+    <div class="panel ss-full"><div class="schedule-container"><table id="ssMetricTable"><thead></thead><tbody></tbody></table></div></div>
+  </div>
   <details class="view-more"><summary>ℹ️ About the tables and export</summary>
-    <div class="view-hint">Click a column title to sort; 🚩 on a score means it is below target; the Coaching column lists every measure that is below target. Work Rate, FCR and Misroutes come from the Overall Metric Scorecard.<br>The Current Month Scorecard always shows the current month only, whatever months are ticked.</div>
+    <div class="view-hint">Click a column title to sort; 🚩 on a score means it is below target; the Coaching column lists every measure that is below target. Work Rate, FCR and Misroutes come from the Overall Metric Scorecard.<br>The Current Month Scorecard always shows the current month only, whatever months are ticked.<br>⚙ Columns hides columns you don't use (remembered in this browser). 🔗 Copy link shares this exact view. Press / anywhere to jump to an agent.</div>
   </details>
 </section>
 
@@ -2524,6 +2615,7 @@ const teamOfText = v => { const t = String(v ?? '').trim(); return !t ? '' : /ch
 const rowTeamRaw = r => { for (const k of Object.keys(r || {})) if (TEAM_KEYS.includes(daKey(k))) { const t = teamOfText(r[k]); if (t) return t; } return ''; };
 let curTeam = 'Phone', teamIdx = new Map();
 try { const t = localStorage.getItem('dashTeam'); if (t === 'Phone' || t === 'Chat') curTeam = t; } catch (e) {}
+try { const t = new URLSearchParams(location.search).get('team'); if (t === 'Phone' || t === 'Chat') curTeam = t; } catch (e) {}   // a shared link wins over the saved choice
 const RAW = {};
 function buildTeamIdx() {
   const m = new Map();
@@ -2564,7 +2656,7 @@ function tabSkill() {
   return m;
 }
 const skillLookup = name => teamIdx.get(normName(name)) || tabSkill().get(normName(name)) || '';
-const SKILL_TABLES = ['ssTable', 'qaTable', 'metricTable', 'mcsTable'];
+const SKILL_TABLES = [];   // no table shows a Skill column: the Phone / Chat switch already filters every page
 function skillOfCell(c0) {
   const cl = c0.cloneNode(true);
   cl.querySelectorAll('small,.caret,.rank').forEach(x => x.remove());
@@ -2601,6 +2693,7 @@ function setTeam(t) {
   if (t === curTeam) return;
   curTeam = t; try { localStorage.setItem('dashTeam', t); } catch (e) {}
   applyTeamFilter(); syncTeamButtons(); renderAll();
+  ssUrlWrite();
 }
 function daSecs(v) {                                  // "0:19:35" -> 1175, "19:35" -> 1175, 0.0136 (day fraction) -> 1175
   if (v == null || v === '') return null;
@@ -7170,35 +7263,44 @@ function buildSsCurrent(bySup, q, idx, today) {
   $('ssAgentsTitle').textContent = 'Current Month Scorecard · ' + ssYmLabel(cym);
   $('ssCurNote').textContent = `📌 This table always shows the current month (${ssYmLabel(cym)}) only. It does not change with the month filter above; the supervisor filter and search still apply. Click an agent to see their details.`;
 
-  const qaBy = new Map();
-  qaList.forEach(x => {
-    if (normalizeDate(x.CallDate).slice(0, 7) !== cym) return;
-    const sc = qaPct(x.Score), k = normName(x['Analyst Name']);
-    if (!qaBy.has(k)) qaBy.set(k, []);
-    qaBy.get(k).push(sc);
-  });
-  const I = metricIdx, totList = new Map(), totalBy = new Map();
-  if (I.month >= 0 && I.total >= 0) {
-    metricRows.filter(r => ssMonthMatches(r[I.month], cym)).forEach(r => {
-      const v = metricVal(r[I.total]);
-      if (typeof v !== 'number') return;
-      const k = normName(r[I.agent]);
-      if (!totList.has(k)) totList.set(k, []);
-      totList.get(k).push(v);
+  const qaMapFor = ym => {
+    const m = new Map();
+    qaList.forEach(x => {
+      if (normalizeDate(x.CallDate).slice(0, 7) !== ym) return;
+      const sc = qaPct(x.Score), k = normName(x['Analyst Name']);
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(sc);
     });
-    totList.forEach((l, k) => totalBy.set(k, l.reduce((a, b) => a + b, 0) / l.length));
-  }
+    return m;
+  };
+  const qaBy = qaMapFor(cym);
+  const I = metricIdx;
+  const totalFor = ym => {
+    const tl = new Map(), tb = new Map();
+    if (I.month >= 0 && I.total >= 0) {
+      metricRows.filter(r => ssMonthMatches(r[I.month], ym)).forEach(r => {
+        const v = metricVal(r[I.total]);
+        if (typeof v !== 'number') return;
+        const k = normName(r[I.agent]);
+        if (!tl.has(k)) tl.set(k, []);
+        tl.get(k).push(v);
+      });
+      tl.forEach((l, k) => tb.set(k, l.reduce((a, b) => a + b, 0) / l.length));
+    }
+    return tb;
+  };
+  const totalBy = totalFor(cym);
   const sorted = [...totalBy.values()].sort((a, b) => b - a);
   const rankOf = v => v == null ? null : sorted.indexOf(v) + 1;
 
   /* Work Rate, FCR and Misroutes: from the Overall Metric Scorecard tab, current month (the Stack Ranking tab only holds the points for these).
      Misroutes: the LOWER the better. */
   const mcsKeysAll = mcsHeads.map(mcsKey);
-  const mcsMonth = name => {
+  const mcsMonth = (name, ym = cym) => {
     const col = agsumFindCol(name, mcsKeysAll), by = new Map();
     if (col < 0 || mcsI.agent < 0) return by;
     const lists = new Map();
-    mcsRows.filter(r => mcsI.month < 0 || ssMonthMatches(r[mcsI.month], cym)).forEach(r => {
+    mcsRows.filter(r => mcsI.month < 0 || ssMonthMatches(r[mcsI.month], ym)).forEach(r => {
       const v = metricVal(r[col]); if (typeof v !== 'number') return;
       const k = normName(r[mcsI.agent]); if (!lists.has(k)) lists.set(k, []); lists.get(k).push(v);
     });
@@ -7235,7 +7337,7 @@ function buildSsCurrent(bySup, q, idx, today) {
 
   const cols = [['name', '👤 Agent'], ['sup', '🧑‍💼 Supervisor'], ['att', '🗓️ Attendance'], ['qa', '✅ QA avg'], ['wr', '💼 Work Rate'], ['fcr', '🎯 FCR'], ['mis', '🔀 Misroutes'], ['total', '🏆 Stack Rank'], ['rank', '# Rank'], ['flagsN', '🚩 Coaching']];
   const arrow = c => ssSort.col === c ? (ssSort.asc ? ' ▲' : ' ▼') : '';
-  head.innerHTML = '<tr>' + cols.map(([k, t]) => `<th onclick="ssSortBy('${k}')">${t}${arrow(k)}</th>`).join('') + '</tr>';
+  head.innerHTML = '<tr>' + cols.map(([k, t]) => `<th data-k="${k}" onclick="ssSortBy('${k}')">${t}${arrow(k)}</th>`).join('') + '</tr>';
   const dir = ssSort.asc ? 1 : -1;
   shown.sort((a, b) => {
     const x = a[ssSort.col], y = b[ssSort.col];
@@ -7245,18 +7347,19 @@ function buildSsCurrent(bySup, q, idx, today) {
     return dir * (typeof x === 'string' ? x.localeCompare(y) : x - y) || a.name.localeCompare(b.name);
   });
   body.innerHTML = shown.length ? shown.map(a => `<tr class="ss-row ${supClass(a.sup)}" data-n="${esc(a.name)}" tabindex="0" style="${supStyle(a.sup)}">
-    <td title="Click to see this agent's details">${esc(a.name)}</td><td>${esc(a.sup)}</td>
-    <td class="${ssAttBand(a.att).trim()}" title="Hours worked / hours expected">${ssFmt(a.att)}${a.att != null && a.att < 95 ? ssFlag : ''}</td>
-    <td class="${qaBand(a.qa).trim()}" title="${QA_TIP}">${ssFmt(a.qa)}${a.qa != null && a.qa < 95 ? ssFlag : ''}</td>
-    <td class="${ssWrBand(a.wr).trim()}" title="Green: >=75% | Amber: 70-74.9% | Red: below 70%">${ssFmt(a.wr)}${a.wr != null && a.wr < 75 ? ssFlag : ''}</td>
-    <td class="${ssFcrBand(a.fcr).trim()}" title="Green: >=82% | Amber: 60-81.9% | Red: below 60%">${ssFmt(a.fcr)}${a.fcr != null && a.fcr < 82 ? ssFlag : ''}</td>
-    <td class="${misPct ? ssMrrBand(a.mis).trim() : ''}" title="${misPct ? 'The lower the better. Green: below 1.03% | Amber: 1.03-1.99% | Red: 2% or more' : 'Misroutes this month (Overall Metric Scorecard). The lower the better.'}">${a.mis == null ? '—' : misPct ? ssFmt(a.mis, 2) : (Number.isInteger(a.mis) ? a.mis : +a.mis.toFixed(2))}${misPct && a.mis != null && a.mis >= 1.03 ? ssFlag : ''}</td>
-    <td class="${ssTotBand(a.total).trim()}" title="Green: >=85 pts | Amber: 60-84 pts | Red: <60 pts">${ssFmt(a.total, 1, '')}</td>
-    <td>${a.rank ? `${a.rank} <small>of ${sorted.length}</small>` : '—'}</td>
-    <td title="${a.flagsN ? 'Below target on: ' + a.low.join(', ') : 'On target'}">${a.flagsN >= 1 ? `<span class="flag-chip${a.flagRed ? ' red' : ''}">${a.flagRed ? '● ' : ''}🚩 ${a.low.join(' + ')}</span>` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('')
+    <td data-k="name" title="Click to see this agent's details">${esc(a.name)}</td><td data-k="sup">${esc(a.sup)}</td>
+    <td data-k="att" class="${ssAttBand(a.att).trim()}" title="Hours worked / hours expected">${ssFmt(a.att)}${a.att != null && a.att < 95 ? ssFlag : ''}</td>
+    <td data-k="qa" class="${qaBand(a.qa).trim()}" title="${QA_TIP}">${ssFmt(a.qa)}${a.qa != null && a.qa < 95 ? ssFlag : ''}</td>
+    <td data-k="wr" class="${ssWrBand(a.wr).trim()}" title="Green: >=75% | Amber: 70-74.9% | Red: below 70%">${ssFmt(a.wr)}${a.wr != null && a.wr < 75 ? ssFlag : ''}</td>
+    <td data-k="fcr" class="${ssFcrBand(a.fcr).trim()}" title="Green: >=82% | Amber: 60-81.9% | Red: below 60%">${ssFmt(a.fcr)}${a.fcr != null && a.fcr < 82 ? ssFlag : ''}</td>
+    <td data-k="mis" class="${misPct ? ssMrrBand(a.mis).trim() : ''}" title="${misPct ? 'The lower the better. Green: below 1.03% | Amber: 1.03-1.99% | Red: 2% or more' : 'Misroutes this month (Overall Metric Scorecard). The lower the better.'}">${a.mis == null ? '—' : misPct ? ssFmt(a.mis, 2) : (Number.isInteger(a.mis) ? a.mis : +a.mis.toFixed(2))}${misPct && a.mis != null && a.mis >= 1.03 ? ssFlag : ''}</td>
+    <td data-k="total" class="${ssTotBand(a.total).trim()}" title="Green: >=85 pts | Amber: 60-84 pts | Red: <60 pts">${ssFmt(a.total, 1, '')}</td>
+    <td data-k="rank">${a.rank ? `${a.rank} <small>of ${sorted.length}</small>` : '—'}</td>
+    <td data-k="flagsN" title="${a.flagsN ? 'Below target on: ' + a.low.join(', ') : 'On target'}">${a.flagsN >= 1 ? `<span class="flag-chip${a.flagRed ? ' red' : ''}">${a.flagRed ? '● ' : ''}🚩 ${a.low.join(' + ')}</span>` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('')
     : `<tr><td colspan="10" style="text-align:left">${ssFlt ? 'No agents match this filter' : 'No agents found'}</td></tr>`;
   body.onclick = e => { const tr = e.target.closest('tr[data-n]'); if (tr) ssOpenAgent(tr.dataset.n); };
   body.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-n]')) { e.preventDefault(); ssOpenAgent(e.target.dataset.n); } };
+  ssApplyCols();
 }
 
 /* ===== Current Month Scorecard: status filter + agent side panel ===== */
@@ -7338,11 +7441,305 @@ function agCopy() {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('agDrawer').hidden) agDrawerClose(); });
 
+/* ===== Remembered view: Phone/Chat, supervisor, months, status filter, search and sorting live in the URL (?team=Chat&sup=...&m=2026-10) =====
+   The tab itself stays in the #hash, so a refresh or a shared link opens the same page with the same filters. */
+const SS_SORT_KEYS = ['name', 'sup', 'att', 'qa', 'wr', 'fcr', 'mis', 'total', 'rank', 'flagsN'];
+let ssPendingSup = '', ssPendingM = '';        // applied on the first build, once the supervisor list and months exist
+(function ssUrlInit() {
+  let p; try { p = new URLSearchParams(location.search); } catch (e) { return; }
+  const m = p.get('m'); if (m && /^(ytd|\d{4}-\d{2}(,\d{4}-\d{2})*)$/.test(m)) ssPendingM = m;
+  const sup = p.get('sup'); if (sup) ssPendingSup = sup;
+  const f = p.get('f'); if (f && SS_FILTERS.some(x => x[0] === f)) ssFlt = f;
+  const q = p.get('q'); if (q) $('ssSearch').value = q;
+  const so = (p.get('sort') || '').match(/^(\w+)-(asc|desc)$/); if (so && SS_SORT_KEYS.includes(so[1])) ssSort = { col: so[1], asc: so[2] === 'asc' };
+})();
+function ssUrlQuery() {
+  const p = new URLSearchParams(location.search), set = (k, v) => v ? p.set(k, v) : p.delete(k);
+  set('team', curTeam === 'Phone' || curTeam === 'Chat' ? curTeam : '');           // always kept, so a shared link doesn't depend on the other person's saved choice
+  const sup = $('ssSupervisor').value; set('sup', ssPendingSup || (sup && sup !== ALL ? sup : ''));
+  if (!ssPendingM && ssSelInit && ssMonths.length) {
+    const sel = ssMonths.filter(x => ssSel.has(x)), latest = ssMonths[ssMonths.length - 1];
+    set('m', !sel.length || (sel.length === 1 && sel[0] === latest) ? '' : ssMonths.length > 1 && sel.length === ssMonths.length ? 'ytd' : sel.join(','));
+  }
+  set('f', ssFlt); set('q', $('ssSearch').value.trim());
+  set('sort', ssSort.col === 'name' && ssSort.asc ? '' : ssSort.col + '-' + (ssSort.asc ? 'asc' : 'desc'));
+  return p.toString();
+}
+function ssUrlWrite() {
+  try { const qs = ssUrlQuery(); history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) {}   // blocked in some embedded / file:// views: harmless
+}
+function ssCopyLink() {
+  ssUrlWrite();
+  const qs = ssUrlQuery(), url = location.href.split(/[?#]/)[0] + (qs ? '?' + qs : '') + '#scoreSumTab';
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied'), () => toast('Could not copy'));
+}
+function ssResetView() {
+  ssFlt = ''; ssSort = { col: 'name', asc: true }; $('ssSearch').value = ''; $('ssSupervisor').value = ALL; ssPendingSup = '';
+  ssSel = new Set([ssMonths[ssMonths.length - 1]].filter(Boolean)); ssSelInit = true;
+  buildScoreSummary(); toast('View reset');
+}
+
+/* ===== Show / hide columns (kept in this browser; the Agent column always stays) ===== */
+const SS_COLS = [['sup', '🧑‍💼 Supervisor'], ['att', '🗓️ Attendance'], ['qa', '✅ QA avg'], ['wr', '💼 Work Rate'], ['fcr', '🎯 FCR'], ['mis', '🔀 Misroutes'], ['total', '🏆 Stack Rank'], ['rank', '# Rank'], ['flagsN', '🚩 Coaching']];
+const SS_COL_KEY = 'ditsc_ss_cols';
+let ssHidden = new Set();
+try { JSON.parse(localStorage.getItem(SS_COL_KEY) || '[]').forEach(k => SS_COLS.some(c => c[0] === k) && ssHidden.add(k)); } catch (e) {}
+function ssColsRender() {
+  $('ssColPanel').innerHTML = `<label class="ytd"><input type="checkbox" data-all ${ssHidden.size ? '' : 'checked'}> Show all columns</label>` +
+    SS_COLS.map(([k, t]) => `<label><input type="checkbox" data-col="${k}" ${ssHidden.has(k) ? '' : 'checked'}> ${t}</label>`).join('');
+}
+function ssApplyCols() {
+  let st = $('ssColStyle'); if (!st) { st = document.createElement('style'); st.id = 'ssColStyle'; document.head.appendChild(st); }
+  st.textContent = [...ssHidden].map(k => k === 'skill' ? '#ssTable .sk-th,#ssTable .sk-td{display:none}' : `#ssTable [data-k="${k}"]{display:none}`).join('\n');
+  $('ssTable').classList.toggle('ss-cols-custom', ssHidden.size > 0);
+  $('ssColBtn').innerHTML = '⚙ Columns' + (ssHidden.size ? ` <b>${SS_COLS.length - ssHidden.size}/${SS_COLS.length}</b>` : '') + ' ▾';
+}
+(function ssColsInit() {
+  $('ssColBtn').addEventListener('click', e => { e.stopPropagation(); $('ssColPanel').hidden = !$('ssColPanel').hidden; });
+  $('ssColWrap').addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', () => { $('ssColPanel').hidden = true; });
+  $('ssColPanel').addEventListener('change', e => {
+    const t = e.target; let resort = false;
+    if (t.dataset.all !== undefined) ssHidden = new Set();
+    else if (t.dataset.col) {
+      t.checked ? ssHidden.delete(t.dataset.col) : ssHidden.add(t.dataset.col);
+      if (ssHidden.has(ssSort.col)) { ssSort = { col: 'name', asc: true }; resort = true; }   // don't leave the table sorted by a column you can't see
+    }
+    try { localStorage.setItem(SS_COL_KEY, JSON.stringify([...ssHidden])); } catch (err) {}
+    ssColsRender(); ssApplyCols();
+    if (resort) buildScoreSummary();
+  });
+  ssColsRender(); ssApplyCols();
+})();
+
+/* ===== Show / hide columns on the Quality Assurance, Metric Scorecard and Stack Ranking tables (Summary tab) =====
+   Columns are remembered per table in this browser, by column title; the first (agent) column always stays. */
+const SS_TBL_KEY = 'ditsc_ss_tblcols', SS_TBL_IDS = ['ssQaTable', 'ssMcsTable', 'ssMetricTable'];
+let ssTblHidden = {};
+try { ssTblHidden = JSON.parse(localStorage.getItem(SS_TBL_KEY) || '{}') || {}; } catch (e) { ssTblHidden = {}; }
+const ssThLabel = th => { const c = th.cloneNode(true); c.querySelectorAll('small').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+const ssTblPanelKey = {};
+function ssTblApply(id) {
+  const t = $(id); if (!t || !t.tHead || !t.tHead.rows[0]) return;
+  const heads = [...t.tHead.rows[0].cells], labels = heads.map(ssThLabel), hid = new Set(ssTblHidden[id] || []);
+  const btn = $(id + 'ColBtn'), panel = $(id + 'ColPanel');
+  const opts = labels.map((l, i) => ({ l, i })).filter(o => o.i > 0 && o.l);
+  const shown = opts.filter(o => !hid.has(o.l)).length;
+  if (btn) btn.innerHTML = '⚙ Columns' + (shown < opts.length ? ` <b>${shown + 1}/${opts.length + 1}</b>` : '') + ' ▾';
+  const key = labels.join('|') + '#' + [...hid].join('|');
+  if (panel && ssTblPanelKey[id] !== key) {
+    ssTblPanelKey[id] = key;
+    panel.innerHTML = `<label class="ytd"><input type="checkbox" data-all ${shown === opts.length ? 'checked' : ''}> Show all columns</label>` +
+      opts.map(o => `<label><input type="checkbox" data-col="${esc(o.l)}" ${hid.has(o.l) ? '' : 'checked'}> ${esc(o.l)}</label>`).join('');
+  }
+  [...t.tHead.rows, ...t.tBodies[0].rows].forEach(tr => {
+    if (tr.cells.length !== heads.length) return;                       // "No agents found" rows
+    [...tr.cells].forEach((c, i) => { c.style.display = (i > 0 && labels[i] && hid.has(labels[i])) ? 'none' : ''; });
+  });
+}
+(function ssTblColsInit() {
+  const mo = new MutationObserver(recs => { const ids = new Set(recs.map(r => r.target.closest('table').id)); ids.forEach(ssTblApply); });
+  SS_TBL_IDS.forEach(id => {
+    const t = $(id), btn = $(id + 'ColBtn'), panel = $(id + 'ColPanel'), wrap = $(id + 'ColWrap');
+    if (!t || !btn) return;
+    mo.observe(t.tHead, { childList: true }); mo.observe(t.tBodies[0], { childList: true });
+    btn.addEventListener('click', e => { e.stopPropagation(); const was = panel.hidden; SS_TBL_IDS.forEach(x => { $(x + 'ColPanel').hidden = true; }); panel.hidden = !was; });
+    wrap.addEventListener('click', e => e.stopPropagation());
+    panel.addEventListener('change', e => {
+      const c = e.target; let cur = new Set(ssTblHidden[id] || []);
+      if (c.dataset.all !== undefined) cur = new Set();
+      else if (c.dataset.col != null) c.checked ? cur.delete(c.dataset.col) : cur.add(c.dataset.col);
+      ssTblHidden[id] = [...cur];
+      try { localStorage.setItem(SS_TBL_KEY, JSON.stringify(ssTblHidden)); } catch (err) {}
+      ssTblApply(id);
+    });
+    ssTblApply(id);
+  });
+  document.addEventListener('click', () => SS_TBL_IDS.forEach(id => { const p = $(id + 'ColPanel'); if (p) p.hidden = true; }));
+})();
+
+/* ===== Quick agent search: press / anywhere, type a name, Enter opens that agent's panel ===== */
+let fndList = [], fndPos = 0;
+function fndAll() {
+  const src = (RAW.est && RAW.est.length) ? RAW.est : estData, seen = new Map();
+  src.forEach(r => { if (!r.Name) return; const k = normName(r.Name); if (!seen.has(k)) seen.set(k, { name: r.Name, sup: r.Supervisor || 'Unassigned', team: rowTeam(r) }); });
+  return [...seen.values()];
+}
+function fndMatches(q) {
+  const toks = up(q).split(/\s+/).filter(Boolean); if (!toks.length) return [];
+  const score = a => { const n = up(a.name); return n.startsWith(toks[0]) ? 0 : n.split(/[\s,]+/).some(w => w.startsWith(toks[0])) ? 1 : 2; };
+  return fndAll().filter(a => { const h = up(a.name) + ' ' + up(a.sup); return toks.every(t => h.includes(t)); })
+    .sort((x, y) => score(x) - score(y) || x.name.localeCompare(y.name)).slice(0, 8);
+}
+function fndRender() {
+  const q = $('fndInput').value;
+  fndList = fndMatches(q); fndPos = Math.min(fndPos, Math.max(0, fndList.length - 1));
+  $('fndList').innerHTML = !fndAll().length ? '<li class="fnd-empty">Agents are still loading…</li>'
+    : !q.trim() ? '<li class="fnd-empty">Type part of an agent’s name (or a supervisor’s)…</li>'
+    : !fndList.length ? '<li class="fnd-empty">No agent found</li>'
+    : fndList.map((a, i) => `<li class="fnd-item${i === fndPos ? ' on' : ''}" role="option" aria-selected="${i === fndPos}" data-i="${i}"><span>${esc(a.name)}</span><small>${esc(a.sup)} · ${a.team === 'Chat' ? '💬' : '📞'} ${esc(a.team)}</small></li>`).join('');
+  const on = $('fndList').querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+}
+function fndBuild() {
+  if ($('fndBg')) return;
+  const d = document.createElement('div'); d.id = 'fndBg'; d.className = 'fnd-bg'; d.hidden = true;
+  d.innerHTML = '<div class="fnd-box" role="dialog" aria-modal="true" aria-label="Find an agent"><input id="fndInput" type="text" autocomplete="off" spellcheck="false" placeholder="Find an agent…" aria-controls="fndList"><ul class="fnd-list" id="fndList" role="listbox"></ul><div class="fnd-foot"><span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>Enter</kbd>open</span><span><kbd>Esc</kbd>close</span></div></div>';
+  document.body.appendChild(d);
+  d.addEventListener('mousedown', e => { if (e.target === d) fndClose(); });
+  $('fndInput').addEventListener('input', () => { fndPos = 0; fndRender(); });
+  $('fndInput').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (fndList.length) { fndPos = (fndPos + (e.key === 'ArrowDown' ? 1 : fndList.length - 1)) % fndList.length; fndRender(); } }
+    else if (e.key === 'Enter') { e.preventDefault(); if (fndList[fndPos]) fndGo(fndList[fndPos]); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fndClose(); }
+  });
+  $('fndList').addEventListener('mousemove', e => { const li = e.target.closest('.fnd-item'); if (li && +li.dataset.i !== fndPos) { fndPos = +li.dataset.i; fndRender(); } });
+  $('fndList').addEventListener('click', e => { const li = e.target.closest('.fnd-item'); if (li && fndList[+li.dataset.i]) fndGo(fndList[+li.dataset.i]); });
+}
+let fndOpener = null;
+function fndOpen() {
+  fndBuild(); fndOpener = document.activeElement;
+  $('fndInput').value = ''; fndPos = 0; $('fndBg').hidden = false; fndRender(); $('fndInput').focus();
+}
+function fndClose() {
+  const b = $('fndBg'); if (!b || b.hidden) return;
+  b.hidden = true;
+  if (fndOpener && fndOpener.isConnected && fndOpener.focus) fndOpener.focus();
+  fndOpener = null;
+}
+function fndGo(a) {
+  fndClose(); agDrawerOpener = null;
+  if (a.team && a.team !== curTeam) setTeam(a.team);                                // the agent is on the other team: switch to it
+  ssFlt = ''; $('ssSearch').value = ''; ssPendingSup = '';                          // clear anything that could hide this agent
+  const sup = $('ssSupervisor'); if ([...sup.options].some(o => o.value === ALL)) sup.value = ALL;
+  showTab('scoreSumTab');
+  try { history.replaceState(history.state, '', location.pathname + location.search + '#scoreSumTab'); } catch (e) {}
+  if (ssAgents.has(a.name)) ssOpenAgent(a.name); else toast('No scorecard data for ' + a.name + ' yet');
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target, tag = t && t.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;   // typing a slash in a box (or the Notes editor) is just a slash
+  e.preventDefault(); fndOpen();
+});
+
+/* ===== Summary: the Quality Assurance, Metric Scorecard and Stack Ranking tables, for the ticked months + supervisor + search ===== */
+function ssGoTab(id) {
+  showTab(id);
+  try { history.replaceState(history.state, '', location.pathname + location.search + '#' + id); } catch (e) {}
+  window.scrollTo(0, 0);
+}
+let ssFullArgs = null;
+const ssFullSortSt = { qa: { col: 'score', asc: false }, mcs: { col: null, asc: true }, metric: { col: null, asc: false } };   // null = the page's default (Agent name / Total)
+function ssFullSort(w, c) {
+  const s0 = ssFullSortSt[w];
+  ssFullSortSt[w] = { col: c, asc: s0.col === c ? !s0.asc : (c === 'name' || c === 'supervisor' || (w === 'mcs' && c === mcsI.agent) || (w === 'metric' && c === metricIdx.agent)) };
+  if (ssFullArgs) ssBuildFullTables(...ssFullArgs);
+}
+const ssMeta = (el, boxes) => { $(el).innerHTML = boxes.map(([t, v]) => `<div class="summary-box">${t}: <span>${v}</span></div>`).join(''); };
+const ssCmp = (x, y, dir) => {                                    // blanks / No Data always last
+  if (x == null && y == null) return 0;
+  if (x == null) return 1;
+  if (y == null) return -1;
+  return dir * (typeof x === 'string' || typeof y === 'string' ? String(x).localeCompare(String(y)) : x - y);
+};
+
+function ssFullQa(yms, sup, q) {
+  const table = $('ssQaTable'), multi = yms.length > 1;
+  const rows = qaList.map(x => ({ analyst: String(x['Analyst Name'] ?? '').trim(), supervisor: String(x.Supervisor ?? '').trim(), date: normalizeDate(x.CallDate), score: qaPct(x.Score), ticket: String(x.TicketNumber ?? '').trim() }))
+    .filter(x => x.date && yms.includes(x.date.slice(0, 7)) && (sup === ALL || x.supervisor === sup) && (!q || up(`${x.analyst} ${x.ticket}`).includes(q)))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.analyst.localeCompare(b.analyst));
+  const avgOf = l => { const n = l.filter(x => x.score != null); return n.length ? n.reduce((t, x) => t + x.score, 0) / n.length : null; };
+  const fmtScore = v => v == null ? '—' : v.toFixed(1) + '%';
+  const groups = new Map();
+  rows.forEach(x => { const k = normName(x.analyst); if (!groups.has(k)) groups.set(k, { analyst: x.analyst, supervisor: x.supervisor, items: [] }); groups.get(k).items.push(x); });
+  const list = [...groups.values()]; list.forEach(g => g.avg = avgOf(g.items));
+  const { col, asc } = ssFullSortSt.qa, dir = asc ? 1 : -1;
+  const val = { name: g => g.analyst, score: g => g.avg, audits: g => g.items.length, date: g => g.items[0].date, supervisor: g => g.supervisor }[col] || (g => g.avg);
+  list.sort((a, b) => ssCmp(val(a), val(b), dir) || a.analyst.localeCompare(b.analyst));
+  table.tHead.innerHTML = `<tr><th onclick="ssFullSort('qa','name')">👤 Analyst Name</th><th onclick="ssFullSort('qa','score')">⭐ ${multi ? 'Avg Score' : 'Score'}</th><th onclick="ssFullSort('qa','audits')">📋 Audits</th><th onclick="ssFullSort('qa','date')">📅 Latest Call Date</th><th onclick="ssFullSort('qa','supervisor')">🧑‍💼 Supervisor</th></tr>`;
+  const scoreTd = v => `<td class="qa-score${qaBand(v)}" title="${QA_TIP}">${fmtScore(v)}</td>`;
+  table.tBodies[0].innerHTML = list.length ? list.map((g, n) =>
+    `<tr class="grp-head qa-agent sup-row" style="${supStyle(g.supervisor)}"><td><span class="rank">${n + 1}.</span> ${esc(g.analyst)}</td>${scoreTd(g.avg)}<td>${g.items.length}</td><td>${fmtDate(parseYMD(g.items[0].date))}</td><td>${esc(g.supervisor)}</td></tr>`).join('')
+    : '<tr><td colspan="5">No QA records found</td></tr>';
+  ssMeta('ssQaMeta', [['👤 Agents', list.length], ['📋 Audits', rows.length], ['⭐ Average', fmtScore(avgOf(rows))]]);
+}
+
+function ssFullMetric(yms, sup, q) {
+  const table = $('ssMetricTable'), meta = 'ssMetricMeta';
+  if (!metricHeads.length) { table.tHead.innerHTML = ''; table.tBodies[0].innerHTML = '<tr><td>No performance stack ranking data loaded</td></tr>'; ssMeta(meta, [['👤 Agents', 0], ['📊 Average total', '—']]); return; }
+  const I = metricIdx, supOf = r => (I.sup >= 0 ? r[I.sup] : '') || findAgent(r[I.agent])?.Supervisor || '';
+  const months = metricMonthList(), labels = months.filter(l => yms.some(t => ssMonthMatches(l, t)));
+  const inMonth = metricRows.filter(r => !months.length || labels.includes(r[I.month]));
+  const data = labels.length > 1 ? metricAggregate(inMonth) : inMonth;
+  const rows = data.filter(r => (sup === ALL || supOf(r) === sup) && (!q || up(r[I.agent]).includes(q)));
+  const maxOf = metricHeads.map((_, i) => metricMax(i));
+
+  /* Change in TOTAL versus the previous month (only when a single month is ticked, as on the Stack Ranking page) */
+  let prevTotals = null, prevName = '';
+  if (I.month >= 0 && I.total >= 0 && labels.length === 1) {
+    const order = [...months].sort((a, b) => { const x = Date.parse(a + ' 1, 2000'), y = Date.parse(b + ' 1, 2000'); return (isNaN(x) || isNaN(y)) ? 0 : x - y; });
+    const k = order.indexOf(labels[0]);
+    if (k > 0) { prevName = order[k - 1]; prevTotals = new Map(metricRows.filter(r => r[I.month] === prevName).map(r => [normName(r[I.agent]), metricVal(r[I.total])])); }
+  }
+  const sc = ssFullSortSt.metric, col = sc.col == null ? I.total : sc.col, dir = (sc.col == null ? false : sc.asc) ? 1 : -1;
+  if (col >= 0) rows.sort((a, b) => ssCmp(metricVal(a[col]), metricVal(b[col]), dir));
+  const nums = metricMonthNums(labels), cols = metricShowCols(nums);
+  table.tHead.innerHTML = '<tr>' + cols.map(i => `<th onclick="ssFullSort('metric',${i})">${esc(metricHeads[i])}${metricWeightHtml(i, nums)}</th>`).join('') + '</tr>';
+  const cell = (r, i, agentHtml) => {
+    const v = r[i];
+    if (i === I.agent) return `<td>${agentHtml}</td>`;
+    if (/no data/i.test(v)) return '<td class="nodata">No Data</td>';
+    const num = metricVal(v), mx = maxOf[i], bd = metricBand(i);
+    const cls = (typeof num === 'number') ? (bd ? (num >= bd.good ? ' sc-good' : num >= bd.mid ? ' sc-mid' : ' sc-low') : mx ? (num / mx >= 0.9 ? ' sc-good' : num / mx >= 0.75 ? ' sc-mid' : ' sc-low') : '') : '';
+    let trend = '';
+    if (i === I.total && prevTotals) {
+      const pv = prevTotals.get(normName(r[I.agent]));
+      if (typeof pv === 'number' && typeof num === 'number' && Math.abs(num - pv) >= 0.005) { const d = num - pv; trend = `<span class="trend ${d > 0 ? 'up' : 'down'}" title="vs ${esc(prevName)}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2)}</span>`; }
+    }
+    return `<td class="${i === I.total ? 'overall' : ''}${cls}"${bd ? ` title="${esc(bd.tip)}"` : ''}>${esc(v) || '—'}${trend}</td>`;
+  };
+  const tagOf = r => r._n && r._n < labels.length ? ` <small class="mo" title="Averaged over the months this agent has data">(${r._n}/${labels.length} mo)</small>` : '';
+  table.tBodies[0].innerHTML = rows.length ? rows.map((r, n) => {
+    const sc2 = supOf(r);
+    return `<tr class="${supClass(sc2)}" style="${supStyle(sc2)}">` + cols.map(i => cell(r, i, `<span class="rank">${n + 1}.</span> ${esc(r[I.agent])}${tagOf(r)}`)).join('') + '</tr>';
+  }).join('') : `<tr><td colspan="${cols.length || 1}">No agents found</td></tr>`;
+  const totals = I.total >= 0 ? rows.map(r => metricVal(r[I.total])).filter(v => typeof v === 'number') : [];
+  ssMeta(meta, [['👤 Agents', rows.length], ['📊 Average total', totals.length ? (totals.reduce((a, b) => a + b, 0) / totals.length).toFixed(2) : '—']]);
+}
+
+function ssFullMcs(yms, sup, q) {
+  const table = $('ssMcsTable'), I = mcsI;
+  if (!mcsHeads.length) { table.tHead.innerHTML = ''; table.tBodies[0].innerHTML = '<tr><td>No overall metric scorecard data loaded</td></tr>'; ssMeta('ssMcsMeta', [['👤 Agents', 0]]); return; }
+  const months = I.month >= 0 ? [...new Set(mcsRows.map(r => r[I.month]).filter(Boolean))] : [];
+  const labels = months.filter(l => yms.some(t => ssMonthMatches(l, t)));
+  const picked = months.length ? mcsRows.filter(r => labels.includes(r[I.month])) : mcsRows;
+  const inMonth = labels.length > 1 ? mcsAggregate(picked) : picked;
+  const supOf = r => (I.sup >= 0 ? r[I.sup] : '') || findAgent(r[I.agent])?.Supervisor || '';
+  const rows = inMonth.filter(r => (sup === ALL || supOf(r) === sup) && (!q || up(r[I.agent]).includes(q)));
+  const sc = ssFullSortSt.mcs, col = sc.col == null ? I.agent : sc.col, dir = sc.asc ? 1 : -1;
+  if (col >= 0) rows.sort((a, b) => ssCmp(metricVal(a[col]), metricVal(b[col]), dir));
+  table.tHead.innerHTML = '<tr>' + mcsCols.map(i => `<th onclick="ssFullSort('mcs',${i})">${esc(mcsHeads[i])}</th>`).join('') + '</tr>';
+  table.tBodies[0].innerHTML = rows.length ? rows.map(r => {
+    const s2 = supOf(r);
+    return `<tr class="${supClass(s2)}" style="${supStyle(s2)}">` + mcsCols.map(i => {
+      if (i === I.agent && r._n && r._n < labels.length) return `<td>${esc(r[i])} <small class="mo" title="Totals / averages cover only the months this agent has data">(${r._n}/${labels.length} mo)</small></td>`;
+      const b = i === I.sup ? '' : mcsBand(mcsHeads[i], r[i], r._n);
+      return `<td${b ? ` class="kc-${b}"` : ''}>${esc(i === I.sup ? s2 : r[i]) || '—'}</td>`;
+    }).join('') + '</tr>';
+  }).join('') : `<tr><td colspan="${mcsCols.length || 1}">No agents found</td></tr>`;
+  ssMeta('ssMcsMeta', [['👤 Agents', rows.length]]);
+}
+function ssBuildFullTables(yms, sup, q) {
+  ssFullArgs = [yms, sup, q];
+  ssFullQa(yms, sup, q); ssFullMcs(yms, sup, q); ssFullMetric(yms, sup, q);
+}
+
 function buildScoreSummary() {
   const body = $('ssTable').tBodies[0], head = $('ssTable').tHead;
   wireSs();
   const nowD = estNow();
   ssMonths = Array.from({ length: nowD.getMonth() + 1 }, (_, i) => `${nowD.getFullYear()}-${pad(i + 1)}`);
+  if (ssPendingM) { ssSel = ssPendingM === 'ytd' ? new Set(ssMonths) : new Set(ssPendingM.split(',').filter(x => ssMonths.includes(x))); ssSelInit = true; ssPendingM = ''; }   // months from a shared link
   if (!ssSelInit) { ssSel = new Set([ssMonths[ssMonths.length - 1]]); ssSelInit = true; }
   { const R = perRangeOf('ss'); if (R) ssSel = new Set(perMonthsTouched(R)); }
   ssSel = new Set([...ssSel].filter(m => ssMonths.includes(m)));
@@ -7362,7 +7759,7 @@ function buildScoreSummary() {
   if (!ym || !estData.length) {
     head.innerHTML = '';
     body.innerHTML = '<tr><td>Pick a month (schedule data must be loaded)</td></tr>';
-    $('ssTopWrap').hidden = true;
+    $('ssTopWrap').hidden = true; $('ssFullWrap').hidden = true;
     return;
   }
 
@@ -7396,7 +7793,9 @@ function buildScoreSummary() {
   const sorted = [...totalBy.values()].sort((a, b) => b - a);
   const rankOf = v => v == null ? null : sorted.indexOf(v) + 1;
 
-  const supSel = $('ssSupervisor'), sup = supSel.value, q = up($('ssSearch').value);
+  const supSel = $('ssSupervisor');
+  if (ssPendingSup && supSel.options.length > 1) { if ([...supSel.options].some(o => o.value === ssPendingSup)) supSel.value = ssPendingSup; ssPendingSup = ''; }   // supervisor from a shared link
+  const sup = supSel.value, q = up($('ssSearch').value);
   const bySup = estData.filter(r => sup === ALL || r.Supervisor === sup);
 
   const data = bySup
@@ -7445,7 +7844,7 @@ function buildScoreSummary() {
   const byTotal = data.some(a => a.total != null);
   const rankDesc = (rows, key, tie) => rows.slice().sort((a, b) => b[key] - a[key] || (tie ? b[tie] - a[tie] : 0) || a.name.localeCompare(b.name));
   const top3 = (byTotal ? rankDesc(data.filter(a => a.total != null), 'total') : rankDesc(data.filter(a => a.qa != null), 'qa', 'audits')).slice(0, 3);
-  $('ssTopWrap').hidden = !data.length;
+  $('ssTopWrap').hidden = !data.length; $('ssFullWrap').hidden = !data.length;
   $('ssPodium').innerHTML = top3.length ? top3.map((a, n) => `<div class="pod" style="--c:${medals[n][1]}"><div class="medal">${medals[n][0]}</div>
     <div class="pn">${esc(a.name)}</div><div class="ps">${byTotal ? ssFmt(a.total, 1, ' pts') : ssFmt(a.qa)}</div><small>${esc(a.sup)}</small></div>`).join('')
     : '<div class="empty" style="--c:#6c757d">No scores for this month yet</div>';
@@ -7473,16 +7872,6 @@ function buildScoreSummary() {
     a.flagRed = ((a.att != null && a.att < 91) + (a.qa != null && a.qa < 85)) >= 2;
   });
 
-  /* Today's staffing (always the real today, filtered by supervisor) */
-  const todayInfo = bySup.map(r => attendanceFor(r, today, today, idx));
-  const tSched = todayInfo.filter(x => x.kind !== 'off').length, tLeave = todayInfo.filter(x => x.kind === 'leave').length,
-        tAbs = todayInfo.filter(x => x.kind === 'absent').length;
-  $('ssTodayTitle').textContent = `Today's staffing · ${fmtDate(parseYMD(today))}` + (sup === ALL ? '' : ` · ${sup}`);
-  $('ssToday').innerHTML =
-    `<div class="summary-box">👥 Scheduled: <span>${tSched}</span></div><div class="summary-box">✅ Working: <span>${tSched - tLeave - tAbs}</span></div>` +
-    `<div class="summary-box">📋 Leave: <span>${tLeave}</span></div><div class="summary-box">🚫 Absenteeism: <span>${tAbs}</span></div>` +
-    `<div class="summary-box">⚫ OFF: <span>${todayInfo.length - tSched}</span></div>`;
-
   /* Needs attention: mirror of the star panels */
   const attn = (title, rows, fmt) => `<div class="panel warn"><h3>${title}</h3><ul class="attn">` + (rows.length
     ? rows.map(a => `<li><span>${esc(a.name)}<small>${esc(a.sup)}</small></span><strong>${fmt(a)}</strong></li>`).join('')
@@ -7493,6 +7882,8 @@ function buildScoreSummary() {
     attn('📊 Lowest attendance', lowest(data.filter(a => a.att != null), 'att'), a => ssFmt(a.att)) +
     attn('⏰ Most late / left early', data.filter(a => a.partial > 0).sort((a, b) => b.partial - a.partial || a.name.localeCompare(b.name)).slice(0, 5),
          a => a.partial + ' day' + (a.partial === 1 ? '' : 's'));
+
+  ssBuildFullTables(selYms, sup, q);
 
   /* Monthly trend: every month of the picked year so far (supervisor filter applies; cached because it covers many months) */
   const ckey = [estData.length, qaList.length, metricRows.length, loliInfo.rows, ptoList.length, calledOffList.length, attTimeList.length].join('|');
@@ -7523,6 +7914,7 @@ function buildScoreSummary() {
 
   /* Current-month scorecard: always this month, whatever months are ticked above */
   buildSsCurrent(bySup, q, idx, today);
+  ssUrlWrite();
 
 }
 
