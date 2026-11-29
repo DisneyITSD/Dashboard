@@ -812,13 +812,14 @@ td.sc-good::before,td.sc-mid::before,td.sc-low::before{content:"";display:inline
 .wl-toggle:hover{background:rgba(127,127,127,.12)}
 .wl-toggle:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 #ssTable th{cursor:pointer;user-select:none}
-#ssTable{table-layout:fixed;min-width:1100px}
+#ssTable{table-layout:fixed;min-width:1300px}
 #ssTable th,#ssTable td{vertical-align:middle;text-align:center;white-space:nowrap}
 #ssTable th:nth-child(1),#ssTable td:nth-child(1),#ssTable th:nth-child(2),#ssTable td:nth-child(2),#ssTable th:last-child,#ssTable td:last-child{text-align:left}
-#ssTable th:nth-child(1),#ssTable td:nth-child(1){width:19%}
-#ssTable th:nth-child(2),#ssTable td:nth-child(2){width:15%}
-#ssTable th:nth-child(n+3):nth-child(-n+7),#ssTable td:nth-child(n+3):nth-child(-n+7){width:10%}
-#ssTable th:last-child,#ssTable td:last-child{width:16%}
+#ssTable th:nth-child(1),#ssTable td:nth-child(1){width:14%}
+#ssTable th:nth-child(2),#ssTable td:nth-child(2){width:7%}
+#ssTable th:nth-child(3),#ssTable td:nth-child(3){width:11%}
+#ssTable th:nth-child(n+4):nth-child(-n+10),#ssTable td:nth-child(n+4):nth-child(-n+10){width:8%}
+#ssTable th:last-child,#ssTable td:last-child{width:12%}
 #ssTable td:last-child{white-space:normal;overflow:visible}
 #ssTable td{height:48px;padding-top:6px;padding-bottom:6px;overflow:hidden;text-overflow:ellipsis}
 #ssTable td small{font-size:11.5px;font-weight:500;color:var(--muted)}
@@ -1688,15 +1689,8 @@ html[data-theme=dark] #dataUpdateNote .du-name{color:#cfdcff}
       <table id="ssTable" class="nosort"><thead></thead><tbody></tbody></table>
     </div>
   </div>
-  <h3 class="sum-h" style="margin-top:16px">Weekly meeting</h3>
-  <div class="panel"><div class="meet-links">
-    <a class="meet-link" href="#metricTab" data-tab="metricTab">📊 Open Stack ranking →</a>
-    <a class="meet-link" href="#mcsTab" data-tab="mcsTab">📈 Open Metric scorecard →</a>
-    <a class="meet-link" href="#leaveTrendTab" data-tab="leaveTrendTab">📉 Open Attendance trend →</a>
-    <a class="meet-link" href="#qaTab" data-tab="qaTab">✅ Open Quality Assurance →</a>
-  </div></div>
   <details class="view-more"><summary>ℹ️ About the tables and export</summary>
-    <div class="view-hint">Click a column title to sort; 🚩 marks agents below target on 2+ measures.<br>The Current Month Scorecard always shows the current month only, whatever months are ticked.</div>
+    <div class="view-hint">Click a column title to sort; 🚩 on a score means it is below target; the Coaching column lists every measure that is below target. Work Rate, FCR and Misroutes come from the Overall Metric Scorecard.<br>The Current Month Scorecard always shows the current month only, whatever months are ticked.</div>
   </details>
 </section>
 
@@ -6898,6 +6892,10 @@ function ssMonthMatches(label, ym) {
 }
 
 const ssAttBand = v => v == null ? '' : v >= 95 ? ' sc-good' : v >= 91 ? ' sc-mid' : ' sc-low';
+const ssFlag = ' <span title="Below target">🚩</span>';
+const ssWrBand = v => v == null ? '' : v >= 75 ? ' sc-good' : v >= 70 ? ' sc-mid' : ' sc-low';
+const ssFcrBand = v => v == null ? '' : v >= 82 ? ' sc-good' : v >= 60 ? ' sc-mid' : ' sc-low';
+const ssMrrBand = v => v == null ? '' : v < 1.03 ? ' sc-good' : v < 2 ? ' sc-mid' : ' sc-low';
 const ssTotBand = v => v == null ? '' : v >= 85 ? ' sc-good' : v >= 60 ? ' sc-mid' : ' sc-low';
 const ssMonShort = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleDateString('en-US', { month: 'short' });
 const ssFmt = (v, d = 1, suffix = '%') => v == null ? '—' : v.toFixed(d) + suffix;
@@ -7353,19 +7351,42 @@ function buildSsCurrent(bySup, q, idx, today) {
   const sorted = [...totalBy.values()].sort((a, b) => b - a);
   const rankOf = v => v == null ? null : sorted.indexOf(v) + 1;
 
+  /* Work Rate, FCR and Misroutes: from the Overall Metric Scorecard tab, current month (the Stack Ranking tab only holds the points for these).
+     Misroutes: the LOWER the better. */
+  const mcsKeysAll = mcsHeads.map(mcsKey);
+  const mcsMonth = name => {
+    const col = agsumFindCol(name, mcsKeysAll), by = new Map();
+    if (col < 0 || mcsI.agent < 0) return by;
+    const lists = new Map();
+    mcsRows.filter(r => mcsI.month < 0 || ssMonthMatches(r[mcsI.month], cym)).forEach(r => {
+      const v = metricVal(r[col]); if (typeof v !== 'number') return;
+      const k = normName(r[mcsI.agent]); if (!lists.has(k)) lists.set(k, []); lists.get(k).push(v);
+    });
+    lists.forEach((l, k) => by.set(k, l.reduce((x, y) => x + y, 0) / l.length));
+    return by;
+  };
+  const wrBy = mcsMonth('Working Rate'), fcrBy = mcsMonth('FCR Count (First Contact Resolution)'), misBy = mcsMonth('Misroutes');
+  const misCol = agsumFindCol('Misroutes', mcsKeysAll);
+  const misPct = misCol >= 0 && mcsRows.some(r => /%\s*$/.test(String(r[misCol] ?? '').trim()));   // the sheet gives Misroutes as a % rate: the 1.03% target applies
+  const numOrNull = (m, k) => m.has(k) ? m.get(k) : null;
+
   const data = bySup.filter(r => !q || up(r.Name).includes(q)).map(r => {
     const info = days.map(d => attendanceFor(r, d, today, idx)), c = trackerSummary(info);
     const qs = qaBy.get(normName(r.Name)) || [], total = totalBy.has(normName(r.Name)) ? totalBy.get(normName(r.Name)) : null;
-    const a = { name: r.Name, sup: r.Supervisor || 'Unassigned', att: c.pct, qa: ssAvg(qs), audits: qs.length, total, rank: rankOf(total), low: [] };
+    const nk = normName(r.Name);
+    const a = { name: r.Name, sup: r.Supervisor || 'Unassigned', att: c.pct, qa: ssAvg(qs), audits: qs.length, wr: numOrNull(wrBy, nk), fcr: numOrNull(fcrBy, nk), mis: numOrNull(misBy, nk), total, rank: rankOf(total), low: [] };
     if (a.att != null && a.att < 95) a.low.push('Attendance');
     if (a.qa != null && a.qa < 95) a.low.push('QA');
-    if (a.total != null && a.total < 85) a.low.push('Stack Ranking');
+    if (a.wr != null && a.wr < 75) a.low.push('Work Rate');
+    if (a.fcr != null && a.fcr < 82) a.low.push('FCR');
+    if (misPct && a.mis != null && a.mis >= 1.03) a.low.push('Misroutes');
     a.flagsN = a.low.length;
-    a.flagRed = ((a.att != null && a.att < 91) + (a.qa != null && a.qa < 85) + (a.total != null && a.total < 60)) >= 2;
+    /* Red = at least one measure is in the red band */
+    a.flagRed = (a.att != null && a.att < 91) || (a.qa != null && a.qa < 85) || (a.wr != null && a.wr < 70) || (a.fcr != null && a.fcr < 60) || (misPct && a.mis != null && a.mis >= 2);
     return a;
   });
 
-  const cols = [['name', '👤 Agent'], ['sup', '🧑‍💼 Supervisor'], ['att', '🗓️ Attendance'], ['qa', '✅ QA avg'], ['audits', '📋 Audits'], ['total', '🏆 Stack Rank'], ['rank', '# Rank'], ['flagsN', '🚩 Coaching']];
+  const cols = [['name', '👤 Agent'], ['sup', '🧑‍💼 Supervisor'], ['att', '🗓️ Attendance'], ['qa', '✅ QA avg'], ['wr', '💼 Work Rate'], ['fcr', '🎯 FCR'], ['mis', '🔀 Misroutes'], ['total', '🏆 Stack Rank'], ['rank', '# Rank'], ['flagsN', '🚩 Coaching']];
   const arrow = c => ssSort.col === c ? (ssSort.asc ? ' ▲' : ' ▼') : '';
   head.innerHTML = '<tr>' + cols.map(([k, t]) => `<th onclick="ssSortBy('${k}')">${t}${arrow(k)}</th>`).join('') + '</tr>';
   const dir = ssSort.asc ? 1 : -1;
@@ -7378,13 +7399,15 @@ function buildSsCurrent(bySup, q, idx, today) {
   });
   body.innerHTML = data.length ? data.map(a => `<tr class="${supClass(a.sup)}" style="${supStyle(a.sup)}">
     <td>${esc(a.name)}</td><td>${esc(a.sup)}</td>
-    <td class="${ssAttBand(a.att).trim()}" title="Hours worked / hours expected">${ssFmt(a.att)}</td>
-    <td class="${qaBand(a.qa).trim()}" title="${QA_TIP}">${ssFmt(a.qa)}</td>
-    <td>${a.audits || '—'}</td>
+    <td class="${ssAttBand(a.att).trim()}" title="Hours worked / hours expected">${ssFmt(a.att)}${a.att != null && a.att < 95 ? ssFlag : ''}</td>
+    <td class="${qaBand(a.qa).trim()}" title="${QA_TIP}">${ssFmt(a.qa)}${a.qa != null && a.qa < 95 ? ssFlag : ''}</td>
+    <td class="${ssWrBand(a.wr).trim()}" title="Green: >=75% | Amber: 70-74.9% | Red: below 70%">${ssFmt(a.wr)}${a.wr != null && a.wr < 75 ? ssFlag : ''}</td>
+    <td class="${ssFcrBand(a.fcr).trim()}" title="Green: >=82% | Amber: 60-81.9% | Red: below 60%">${ssFmt(a.fcr)}${a.fcr != null && a.fcr < 82 ? ssFlag : ''}</td>
+    <td class="${misPct ? ssMrrBand(a.mis).trim() : ''}" title="${misPct ? 'The lower the better. Green: below 1.03% | Amber: 1.03-1.99% | Red: 2% or more' : 'Misroutes this month (Overall Metric Scorecard). The lower the better.'}">${a.mis == null ? '—' : misPct ? ssFmt(a.mis, 2) : (Number.isInteger(a.mis) ? a.mis : +a.mis.toFixed(2))}${misPct && a.mis != null && a.mis >= 1.03 ? ssFlag : ''}</td>
     <td class="${ssTotBand(a.total).trim()}" title="Green: >=85 pts | Amber: 60-84 pts | Red: <60 pts">${ssFmt(a.total, 1, '')}</td>
     <td>${a.rank ? `${a.rank} <small>of ${sorted.length}</small>` : '—'}</td>
-    <td title="${a.flagsN ? 'Below target on: ' + a.low.join(', ') : 'On target'}">${a.flagsN >= 2 ? `<span class="flag-chip${a.flagRed ? ' red' : ''}">${a.flagRed ? '● ' : ''}🚩 ${a.low.join(' + ')}</span>` : a.flagsN === 1 ? `<span style="color:var(--muted)">${a.low[0]}</span>` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('')
-    : '<tr><td colspan="8" style="text-align:left">No agents found</td></tr>';
+    <td title="${a.flagsN ? 'Below target on: ' + a.low.join(', ') : 'On target'}">${a.flagsN >= 1 ? `<span class="flag-chip${a.flagRed ? ' red' : ''}">${a.flagRed ? '● ' : ''}🚩 ${a.low.join(' + ')}</span>` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('')
+    : '<tr><td colspan="10" style="text-align:left">No agents found</td></tr>';
 }
 
 function buildScoreSummary() {
@@ -7403,8 +7426,11 @@ function buildScoreSummary() {
     '<span class="trk-chip st-present">Green: on target</span><span class="trk-chip st-partial">Amber: below target</span><span class="trk-chip st-absent">Red: well below</span>' +
     '<span class="trk-chip info" title="Green >=95% | Amber 91-94.9% | Red below 91%">Attendance: 95% / 91%</span>' +
     '<span class="trk-chip info" title="Green >=95% | Amber 85-94.9% | Red below 85%">QA: 95% / 85%</span>' +
+    '<span class="trk-chip info" title="Green >=75% | Amber 70-74.9% | Red below 70%">Work Rate: 75% / 70%</span>' +
+    '<span class="trk-chip info" title="Green >=82% | Amber 60-81.9% | Red below 60%">FCR: 82% / 60%</span>' +
+    '<span class="trk-chip info" title="The lower the better. Green below 1.03% | Amber 1.03-1.99% | Red 2% or more">Misroutes: &lt;1.03% / &lt;2%</span>' +
     '<span class="trk-chip info" title="Green >=85 pts | Amber 60-84 pts | Red below 60 pts">Stack Ranking total: 85 / 60 pts</span>' +
-    '<span class="trk-chip info" title="Coaching flag: below the green target on 2 or more of Attendance (95%), QA (95%) and Stack Ranking (85 pts). Red = 2 or more are in the red band.">🚩 Coaching: below target on 2+ measures</span>';
+    '<span class="trk-chip info" title="Coaching flag: below the green target on any of Attendance (95%), QA (95%), Work Rate (75%), FCR (82%) or Misroutes (1.03%). Red = at least one is in the red band.">🚩 Coaching: below target on any measure</span>';
   if (!ym || !estData.length) {
     head.innerHTML = '';
     body.innerHTML = '<tr><td>Pick a month (schedule data must be loaded)</td></tr>';
@@ -7510,14 +7536,13 @@ function buildScoreSummary() {
     star('📊 Best attendance', data.filter(a => a.att != null).map(a => ({ ...a, hw: a.c.hoursWorked })), 'att', 'hw', a => ssFmt(a.att)) +
     star('🏆 Highest Stack Ranking total', data.filter(a => a.total != null), 'total', null, a => ssFmt(a.total, 1, ' pts'));
 
-  /* Coaching flags: below the green target on 2+ measures (Attendance 95%, QA 95%, Stack Ranking 85 pts) */
+  /* Coaching flags: below the green target on Attendance (95%) and QA (95%) - Stack Ranking is not part of coaching */
   data.forEach(a => {
     a.low = [];
     if (a.att != null && a.att < 95) a.low.push('Attendance');
     if (a.qa != null && a.qa < 95) a.low.push('QA');
-    if (a.total != null && a.total < 85) a.low.push('Stack Ranking');
     a.flagsN = a.low.length;
-    a.flagRed = ((a.att != null && a.att < 91) + (a.qa != null && a.qa < 85) + (a.total != null && a.total < 60)) >= 2;
+    a.flagRed = ((a.att != null && a.att < 91) + (a.qa != null && a.qa < 85)) >= 2;
   });
   const medalOf = new Map(top3.map((a, n) => [a.name, medals[n][0]]));
 
