@@ -1373,7 +1373,6 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
       <div class="sm-label" role="presentation">Attendance</div>
       <a class="tab-btn" href="#attendanceFormTab" data-tab="attendanceFormTab" data-title="Attendance form" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/></svg><span>Attendance</span></a>
       <a class="tab-btn" href="#attendanceTimeFormTab" data-tab="attendanceTimeFormTab" data-title="Late / Left early time form" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Late / early time</span></a>
-      <a class="tab-btn" href="#ptoFormTab" data-tab="ptoFormTab" data-title="PTO update form" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg><span>PTO update</span></a>
       <div class="sm-label" role="presentation">Disputes</div>
       <a class="tab-btn" href="#disputeFormTab" data-tab="disputeFormTab" data-title="Log-in / Log-out dispute form" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Log-in / log-out dispute</span></a>
       <div class="sm-label" role="presentation">Dashboard</div>
@@ -1643,7 +1642,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
 
 <!-- ============ LEAVES ============ -->
 <section class="tab-panel" id="ptoTab" hidden>
-  <div class="view-hint">🏖️ Leave (PTO) records submitted through the PTO update form: agent, date, reason and supervisor.<br>Pick a date or click All Dates, and click a column title to sort.</div>
+  <div class="view-hint">🏖️ Leave (PTO) records: agent, date, reason and supervisor.<br>Pick a date or click All Dates, and click a column title to sort.</div>
   <div class="controls">
     <span class="per-host" id="ptoPerHost"></span>
     <select id="ptoSupervisor" onchange="buildRecordTable('pto')"><option>All Supervisors</option></select>
@@ -1994,7 +1993,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
 </section>
 
 <section class="tab-panel" id="misroutesTab" hidden>
-  <div class="view-hint">🔀 Incidents that were routed to the wrong group, from the Misroutes tab of your sheet.<br>Pick a period, supervisor or agent; the Supervisor column comes from the roster.</div>
+  <div class="view-hint">🔀 Incidents that were routed to the wrong group, from the Misroutes tab of your sheet.<br>Pick a period, supervisor or agent; the Supervisor column comes from the roster.<span id="misDispHint" hidden><br>Use <b>Dispute</b> on a row to send it for review; its status shows here once the manager approves or rejects it.</span></div>
   <div class="controls">
     <span class="per-host" id="misPerHost"></span>
     <select id="misSupervisor" onchange="buildMisroutes()"><option>All Supervisors</option></select>
@@ -2004,12 +2003,14 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
   <div class="daily-summary">
     <div class="summary-box">📋 Records: <span id="misCount">0</span></div>
     <div class="summary-box">👤 Agents: <span id="misAgents">0</span></div>
+    <div class="summary-box" id="misDispBox" hidden>📝 Disputes: <span id="misDisputed">0</span></div>
   </div>
   <div class="panel">
     <div class="schedule-container">
       <table id="misTable" class="nosort">
         <thead><tr>
           <th>👤 Agent Name</th><th>🎫 Incident</th><th>📂 OpenGroup</th><th>➡️ FirstAssign</th><th>➡️ SecondAssign</th><th>🏁 CloseGroup</th><th>🕒 ClosedTime</th><th>🧑‍💼 Supervisor</th>
+        <th id="misDispTh" hidden>📝 Dispute</th>
         </tr></thead>
         <tbody></tbody>
       </table>
@@ -2189,20 +2190,6 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
   <div class="panel" id="disputeFormBox"></div>
 </section>
 
-<section class="tab-panel" id="ptoFormTab" hidden>
-  <div class="view-hint">🏖️ Submit PTO updates directly from the dashboard.<br>They appear on Leaves and count as leave in the attendance pages.</div>
-  <div class="note green" style="padding:15px;box-shadow:var(--shadow)">
-    <h3 style="color:#1b7f3b">📋 PTO Reminder</h3>
-    <p style="margin:0">
-      Please verify the <b>Agent Name, PTO Date (EST) and Reason</b> before submitting.
-      If corrections are needed after submission, notify <b>Manilyn</b> so the dashboard remains accurate.
-    </p>
-  </div>
-  <div class="panel">
-    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfuk7R2oLp9f3dazMwiQkHEX2n4eF09Zrei2W2O1dP8-xlCKQ/viewform?embedded=true" width="100%" height="1200"></iframe>
-  </div>
-</section>
-
 <section class="tab-panel" id="announcementFormTab" hidden>
   <div class="view-hint">📢 Submit dashboard announcements and reminders.<br>They appear on the Dashboard and the Announcements page.</div>
   <div class="panel">
@@ -2248,6 +2235,15 @@ const SHORT_NEEDS_APPROVAL = true;
    Paste the number after "gid=" from the Misroutes tab's address bar here (most reliable). Empty = find the tab by its name. */
 const MISROUTES_GID = '18012161';
 const MISROUTES_URL = MISROUTES_GID ? sheetUrl(MISROUTES_GID) : `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Misroutes')}`;
+/* Misroute dispute form (optional): a Google Form for an agent / supervisor to dispute a misroute. Questions: Supervisor | Submitted by | Agent Name | Incident | Reason (what happened).
+   MISROUTE_FORM_URL        = the form's link (ends with /viewform). Empty = no Dispute column is shown on the Misroutes page.
+   MISROUTE_ENTRY           = optional pre-fill field numbers (form menu > Get pre-filled link), same idea as SHORT_ENTRY. Left empty, the form opens blank.
+   MISROUTE_DISPUTE_GID     = the number after gid= in the form's response tab. Empty = statuses are not read.
+   MISROUTE_NEEDS_APPROVAL  = true: a dispute shows Pending until the manager types "Approved" (or "Rejected") in the response tab's "Approval Status" column. */
+const MISROUTE_FORM_URL = '';
+const MISROUTE_ENTRY = { supervisor: '', agent: '', incident: '', submittedBy: '' };
+const MISROUTE_DISPUTE_GID = '';
+const MISROUTE_NEEDS_APPROVAL = true;
 /* "Roster By Date" tab (alignment history): Name | Supervisor | From | To   (From / To are optional)
    One row per PAST alignment. The weekly roster tabs always hold each agent's CURRENT supervisor, so when an agent moves,
    add a row with the OLD supervisor and the last date they were under them (e.g. Maria Cruz | MANILYN | | 2026-11-30).
@@ -2470,7 +2466,7 @@ function sortBy(view, col) {
    TABS
    ===================================================================== */
 /* Every form page opens as a pop-up over the page you are on (not as its own page) */
-const FORM_POPUP_TABS = new Set(['attendanceFormTab', 'attendanceTimeFormTab', 'disputeFormTab', 'ptoFormTab', 'announcementFormTab']);
+const FORM_POPUP_TABS = new Set(['attendanceFormTab', 'attendanceTimeFormTab', 'disputeFormTab', 'announcementFormTab']);
 function showTab(id) {
   if (FORM_POPUP_TABS.has(id)) {
     if (!document.querySelector('.tab-panel:not([hidden])')) showTab('lookupTab');      // opened straight from a link: show a page behind the pop-up
@@ -2992,6 +2988,7 @@ const loadMetric = () => guard('metric', "Couldn't load the Performance Stack Ra
    The Supervisor is looked up from the roster by the Agent Name column (OpenedBy is ignored).
    ===================================================================== */
 let misrouteRows = [], misHasFlag = false;
+let misDisputeIdx = new Map(), misDisputeInfo = { rows: 0, error: '' };   // incident -> { status: approved | rejected | pending, reason, by } from the misroute dispute form's response tab
 const misNorm = s => normName(String(s ?? '').replace(/\s*\(\s*\d+\s*\)\s*$/, ''));   // ignores a trailing (ID)
 const misKey = s => clean(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 const misDate = v => { const t = String(v ?? '').trim(), m = t.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : normalizeDate(t); };
@@ -3006,7 +3003,57 @@ const loadMisroutes = () => guard('misroutes', "Couldn't load the Misroutes tab"
     agent: g(r, 'agentname'), incident: g(r, 'incident'), openGroup: g(r, 'opengroup'), first: g(r, 'firstassign'), second: g(r, 'secondassign'),
     closeGroup: g(r, 'closegroup'), closed: g(r, 'closedtime'), date: misDate(g(r, 'closedtime')), mis: misYes(g(r, 'misrouted'))
   })).filter(x => x.incident || x.agent);
+  misDisputeIdx = new Map(); misDisputeInfo = { rows: 0, error: '' };
+  if (MISROUTE_DISPUTE_GID) {
+    try { misDisputeIdx = buildMisDisputeIndex(await fetchCSV(sheetUrl(MISROUTE_DISPUTE_GID), { raw: true })); misDisputeInfo.rows = misDisputeIdx.size; }
+    catch (e) { misDisputeInfo.error = e.message; }   // the misroutes still show; only the dispute statuses are missing
+  }
 });
+/* ---------- Misroute dispute ---------- */
+const misDispEnabled = () => !!MISROUTE_FORM_URL;
+const misIncKey = v => clean(v).toUpperCase().replace(/\s+/g, '');
+/* Response tab of the dispute form: columns are found by their header words; a later row for the same incident replaces an earlier one */
+function buildMisDisputeIndex(rows) {
+  const m = new Map();
+  rows = rows || [];
+  const h = rows.findIndex(r => r.some(x => /incident/i.test(clean(x))));
+  if (h < 0) return m;
+  const f = (re, not) => rows[h].findIndex(x => re.test(clean(x)) && !(not && not.test(clean(x))));
+  const BY = /submitted|submitter|filed/i;
+  const c = { inc: f(/incident/i), reason: f(/reason/i), status: f(/status|approv/i), by: f(BY) };
+  if (c.inc < 0) return m;
+  rows.slice(h + 1).forEach(r => {
+    const k = misIncKey(r[c.inc]);
+    if (!k) return;
+    const st = c.status >= 0 ? up(r[c.status]) : '';
+    const status = !MISROUTE_NEEDS_APPROVAL || st === 'APPROVED' ? 'approved' : /REJECT|DENIED|DECLINED/.test(st) ? 'rejected' : 'pending';
+    m.set(k, { status, reason: c.reason >= 0 ? clean(r[c.reason]) : '', by: c.by >= 0 ? clean(r[c.by]) : '' });
+  });
+  return m;
+}
+function misDisputeUrl(incident, name, supervisor, embedded) {
+  const q = [];
+  if (MISROUTE_ENTRY.supervisor && supervisor) q.push(`${MISROUTE_ENTRY.supervisor}=${encodeURIComponent(supervisor)}`);
+  if (MISROUTE_ENTRY.agent && name) q.push(`${MISROUTE_ENTRY.agent}=${encodeURIComponent(name)}`);
+  if (MISROUTE_ENTRY.incident && incident) q.push(`${MISROUTE_ENTRY.incident}=${encodeURIComponent(incident)}`);
+  if (MISROUTE_ENTRY.submittedBy && supervisor) q.push(`${MISROUTE_ENTRY.submittedBy}=${encodeURIComponent(supervisor)}`);
+  const all = (embedded ? ['embedded=true'] : []).concat(q.length ? ['usp=pp_url', ...q] : []);
+  return MISROUTE_FORM_URL.split('?')[0] + (all.length ? '?' + all.join('&') : '');
+}
+function openMisrouteDispute(incident, name, supervisor) {
+  openPopupForm('\uD83D\uDCDD Misroute dispute', misDisputeUrl(incident, name, supervisor, true));
+}
+/* The Dispute cell of a row: the status once a dispute was sent, otherwise the link that opens the form */
+function misDisputeCell(x) {
+  const d = misDisputeIdx.get(misIncKey(x.incident));
+  if (d) {
+    const B = { approved: ['\u2705 Approved', '#1b7f3b'], rejected: ['\u274C Rejected', '#c62828'], pending: ['\u23F3 Pending', '#b26a00'] }[d.status];
+    const tip = [d.reason ? 'Reason: ' + d.reason : '', d.by ? 'Submitted by ' + d.by : ''].filter(Boolean).join(' - ');
+    return `<span style="font-weight:600;font-size:12px;color:${B[1]}" title="${esc(tip)}">${B[0]}</span>`;
+  }
+  return `<a class="cal-dispute" style="margin:0" href="${esc(misDisputeUrl(x.incident, x.agent, x.supervisor))}" target="_blank" rel="noopener" data-i="${esc(x.incident)}" data-n="${esc(x.agent)}" data-s="${esc(x.supervisor || '')}"
+    title="Dispute this misroute" onclick="event.preventDefault(); event.stopPropagation(); openMisrouteDispute(this.dataset.i, this.dataset.n, this.dataset.s)">\uD83D\uDCDD Dispute</a>`;
+}
 function misRowsHtml(rows) {
   return rows.length ? rows.map(x => `
     <tr class="${supClass(x.supervisor)}" style="${supStyle(x.supervisor)}">
@@ -3018,7 +3065,8 @@ function misRowsHtml(rows) {
       <td>${esc(x.closeGroup) || '—'}</td>
       <td>${esc(x.closed) || '—'}</td>
       <td>${esc(x.supervisor) || '—'}</td>
-    </tr>`).join('') : `<tr><td colspan="8">${esc(loadErrors.misroutes || 'No misroutes found')}</td></tr>`;
+      ${misDispEnabled() ? `<td>${misDisputeCell(x)}</td>` : ''}
+    </tr>`).join('') : `<tr><td colspan="${misDispEnabled() ? 9 : 8}">${esc(loadErrors.misroutes || 'No misroutes found')}</td></tr>`;
 }
 /* Misroutes follow the Phone / Chat switch: the agent's team comes from the roster, else the Skill column of the other tabs, else Phone */
 const misInTeam = n => curTeam === 'All' || (teamIdx.get(misNorm(n)) || tabSkill().get(misNorm(n)) || 'Phone') === curTeam;
@@ -3042,6 +3090,10 @@ function buildMisroutes() {
   $('misTable').tBodies[0].innerHTML = misRowsHtml(rows);
   $('misCount').textContent = rows.length;
   $('misAgents').textContent = new Set(rows.map(x => misNorm(x.agent))).size;
+  const dOn = misDispEnabled(), dRows = rows.map(x => misDisputeIdx.get(misIncKey(x.incident))).filter(Boolean);
+  $('misDispTh').hidden = !dOn; $('misDispHint').hidden = !dOn; $('misDispBox').hidden = !dOn;
+  $('misDisputed').textContent = dRows.length + (dRows.length ? ' (' + dRows.filter(d => d.status === 'approved').length + ' approved)' : '');
+  $('misDispBox').title = misDisputeInfo.error ? "Couldn't read the dispute responses (" + misDisputeInfo.error + ') - check MISROUTE_DISPUTE_GID and sharing' : '';
 }
 
 const addDays = (dateStr, n) => { const d = parseYMD(dateStr); d.setDate(d.getDate() + n); return ymd(d); };
