@@ -8169,11 +8169,11 @@ function ssFullQa(yms, sup, q) {
   const { col, asc } = ssFullSortSt.qa, dir = asc ? 1 : -1;
   const val = { name: g => g.analyst, score: g => g.avg, audits: g => g.items.length, date: g => g.items[0].date, supervisor: g => g.supervisor }[col] || (g => g.avg);
   list.sort((a, b) => ssCmp(val(a), val(b), dir) || a.analyst.localeCompare(b.analyst));
-  table.tHead.innerHTML = `<tr><th onclick="ssFullSort('qa','name')">👤 Analyst Name</th><th onclick="ssFullSort('qa','score')">⭐ ${multi ? 'Avg Score' : 'Score'}</th><th onclick="ssFullSort('qa','audits')">📋 Audits</th><th onclick="ssFullSort('qa','date')">📅 Latest Call Date</th><th onclick="ssFullSort('qa','supervisor')">🧑‍💼 Supervisor</th></tr>`;
+  table.tHead.innerHTML = `<tr><th onclick="ssFullSort('qa','name')">👤 Analyst Name</th><th onclick="ssFullSort('qa','score')">⭐ ${multi ? 'Avg Score' : 'Score'}</th><th onclick="ssFullSort('qa','audits')">📋 Audits</th><th onclick="ssFullSort('qa','supervisor')">🧑‍💼 Supervisor</th></tr>`;
   const scoreTd = v => `<td class="qa-score${qaBand(v)}" title="${QA_TIP}">${fmtScore(v)}</td>`;
   table.tBodies[0].innerHTML = list.length ? list.map((g, n) =>
-    `<tr class="grp-head qa-agent sup-row" style="${supStyle(g.supervisor)}"><td><span class="rank">${n + 1}.</span> ${esc(g.analyst)}</td>${scoreTd(g.avg)}<td>${g.items.length}</td><td>${fmtDate(parseYMD(g.items[0].date))}</td><td>${esc(g.supervisor)}</td></tr>`).join('')
-    : '<tr><td colspan="5">No QA records found</td></tr>';
+    `<tr class="grp-head qa-agent sup-row" style="${supStyle(g.supervisor)}"><td><span class="rank">${n + 1}.</span> ${esc(g.analyst)}</td>${scoreTd(g.avg)}<td>${g.items.length}</td><td>${esc(g.supervisor)}</td></tr>`).join('')
+    : '<tr><td colspan="4">No QA records found</td></tr>';
   ssMeta('ssQaMeta', [['👤 Agents', list.length], ['📋 Audits', rows.length], ['⭐ Average', fmtScore(avgOf(rows))]]);
 }
 
