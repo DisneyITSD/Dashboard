@@ -1618,8 +1618,8 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
         <ul class="vm-list">
           <li>Hours Worked = the lower of (Shift Length − Late Minutes − Early Leave Minutes) and the total logged-in hours</li>
           <li>Only time between the scheduled shift start and end counts; time logged before the start or after the end is not counted</li>
-          <li>Every minute late or left early reduces the hours; the 10-minute grace period only decides the Late / Left Early / Short Hours tag</li>
-          <li>Logged-out time during the shift of more than 10 minutes is tagged Short Hours</li>
+          <li>Every minute late, left early or logged out during the shift reduces the hours and tags the day (amber); there is no grace period</li>
+          <li>Any logged-out time during the shift is tagged Short Hours (only hours and minutes count; the sheet's seconds are rounded up to the next minute)</li>
           <li>Called Off and NCNS count as expected hours with 0 hours worked</li>
         </ul></div>
       <div class="vm-sec">💡 Calendar colors indicate attendance status (Present, Late/Left Early, Called Off/NCNS, Leave, OFF, and Upcoming).</div>
@@ -1864,7 +1864,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
       <div class="vm-sec">⏰ Actual log-in / log-out times are sourced from the LOLI Actual sheet. 📝 Late/Early Time Form submissions take priority, and ✅ approved disputes override previous records.</div>
       <div class="vm-sec">📈 Attendance % = Hours Worked ÷ Hours Expected, using the same rules as the Performance → Attendance Tracker.</div>
       <div class="vm-sec">⏱️ Hours Worked = the lower of (Shift Length − Minutes Late − Minutes Left Early) and the total logged-in hours.</div>
-      <div class="vm-sec">🕒 Only time between the scheduled shift start and end counts. Every minute late or left early reduces the hours; the 10-minute grace period only decides the Late / Left Early / Short Hours tag.</div>
+      <div class="vm-sec">🕒 Only time between the scheduled shift start and end counts. Every minute late, left early or logged out during the shift reduces the hours and tags the day (amber); there is no grace period.</div>
       <div class="vm-sec">🚫 Leave, OFF, and Upcoming days are excluded from the Attendance % calculation.</div>
       <div class="vm-sec">❌ Called Off and NCNS count as expected hours with 0 hours worked.</div>
       <div class="vm-sec">📅 Calendar colors indicate each day's attendance status.</div>
@@ -4307,6 +4307,7 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
   let chg = 0;
   const days = cells.map(c => {
     const a = c.att, p = parseShift(c.shift);
+    const d = a.cov ? { ...a, ...a.cov } : a;          // extra time covered the shortfall: still show what happened
     const len = p ? (p[1] <= p[0] ? p[1] + 1440 - p[0] : p[1] - p[0]) : 0;
     const changed = c.shiftChg || c.supChg;
     if (changed) chg++;
@@ -4314,10 +4315,10 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
     return `<div class="cal-day st-${a.kind}${changed ? ' chg-out' : ''}${c.date === today ? ' is-today' : ''}" title="${esc(actualTip(a))}">
       <div class="cal-num">${parseYMD(c.date).getDate()}</div>
       <div class="cal-status">${c.shiftChg ? '🔁 ' : ''}${time}</div>
-      ${a.kind === 'off' ? '' : `<div class="cal-status" style="font-size:11px">${a.icon} ${esc(a.text)}</div>`}
-      ${a.missed ? `<div class="cal-note">${esc(missedText(a))}</div>` : ''}
+      ${a.kind === 'off' ? '' : `<div class="cal-status" style="font-size:11px">${d.icon} ${esc(d.text)}</div>`}
+      ${d.missed ? `<div class="cal-note">${esc(missedText(d))}</div>` : ''}
       ${calActualHtml(a, c, ph)}
-      ${a.loggedHrs != null ? `<div class="cal-note">⏱ ${fmtHrs(a.loggedHrs)} hrs logged${a.gapMin ? ` · ${fmtHrs(a.gapMin / 60)} logged out` : ''}</div>` : ''}${a.shortDisputed ? '<div class="cal-note">✅ Lost hours dispute approved</div>' : ''}${dayPctHtml(a)}
+      ${d.loggedHrs != null ? `<div class="cal-note">⏱ ${fmtHrs(d.loggedHrs)} hrs logged${d.gapMin ? ` · ${fmtHrs(d.gapMin / 60)} logged out` : ''}</div>` : ''}${a.shortDisputed ? '<div class="cal-note">✅ Lost hours dispute approved</div>' : ''}${a.otCovered ? `<div class="cal-note">➕ Extra time after the shift covered ${a.otCovered} min</div>` : ''}${dayPctHtml(a)}
       ${utCalHtml(utMap, r.Name, c.estDate || c.date)}
       ${c.shiftChg ? `<div class="cal-note">Was ${isOff(c.base) ? 'OFF' : convertShiftRange(c.base)}</div>` : ''}
       ${c.supChg ? `<div class="cal-note">Supervisor: ${esc(c.sup)}</div>` : ''}
@@ -6170,7 +6171,7 @@ const TRACKER_STATUS = {
 };
 const TRACKER_LEGEND = [
   ['present', '✔ Present (shift finished; stays Present until the LOLI Actual sheet is updated for that date)'], ['upcoming', '○ Upcoming (shift not finished yet)'],
-  ['partial', `◐ Late / Left early (actual login / logout from LOLI Actual, more than ${LOLI_GRACE_MIN} min off the shift or logged-in hours short; * = estimated half shift)`],
+  ['partial', `◐ Late / Left early (actual login / logout from LOLI Actual, any minute late, left early or logged-in hours short; * = estimated half shift)`],
   ['absent', '✖ Called off / NCNS (NCNS is tagged automatically from Nov 1, 2026 on, and only when LOLI Actual has data for a later date but nothing for that day)'], ['leave', '🌴 Leave (VL, SL, ...)'], ['off', '– OFF']
 ];
 
@@ -6249,7 +6250,11 @@ function attendanceFor(r, date, today, idx) {
     const late = sheet && sheet.late != null ? sheet.late : act.login != null ? Math.max(0, clockDiff(act.login, p0[0])) : 0;
     const earlyAll = sheet && sheet.early != null ? sheet.early : act.logout != null ? Math.max(0, clockDiff(p0[1], act.logout)) : 0;
     const early = ended || dsp?.logout != null ? earlyAll : 0;           // a final logout only counts once the shift is over
-    const lateC = late > LOLI_GRACE_MIN ? late : 0, earlyC = early > LOLI_GRACE_MIN ? early : 0;
+    /* Extra time logged AFTER the shift end (out at 8:15 PM on an 8:00 PM shift) covers the SHORT HOURS only (time logged out during the shift); lateness is never covered */
+    const ext = ended && act.logout != null ? Math.max(0, clockDiff(act.logout, p0[1])) : 0;
+    const coverLate = 0, lateNet = late;                 // lateness stays as it is
+    let coverGap = 0;
+    const lateC = lateNet > 0 ? lateNet : 0, earlyC = early > 0 ? early : 0;      // no leeway: any minute late / left early counts
     x.actual = true;
     x.inDisputed = dsp?.login != null;
     x.outDisputed = dsp?.logout != null;
@@ -6258,24 +6263,36 @@ function attendanceFor(r, date, today, idx) {
     x.inTime = loliClock(act.login);
     x.outTime = ended || dsp?.logout != null ? loliClock(act.logout) : '';
     x.missed = lateC + earlyC;
-    /* Hours worked: only time inside the scheduled shift counts (every minute late / left early is deducted; the grace period only decides the tag)
+    /* Hours worked: only time inside the scheduled shift counts (every minute late / left early / logged out is deducted and tags the day amber; there is no grace period)
        and never more than the hours actually logged in (LOLI Actual total, minus any time logged before the shift start or after its end) */
     let gapC = 0;
     if (ended) {
-      const win = Math.max(0, exp - (late + early) / 60);
-      let lg = win;
+      const winO = Math.max(0, exp - (late + early) / 60);              // before the extra time is applied
+      const win = Math.max(0, exp - (lateNet + early) / 60);            // after the extra time has covered the lateness
+      let lg = win, rawLg = winO, gapRaw = 0;
       const sh = sheet ? (sheet.hours != null ? sheet.hours : sheet.short != null ? exp - sheet.short : null) : null;
       if (sh != null) {
         const outside = (act.login != null ? Math.max(0, clockDiff(p0[0], act.login)) : 0) + (act.logout != null ? Math.max(0, clockDiff(act.logout, p0[1])) : 0);
-        lg = Math.max(0, Math.min(win, sh - outside / 60));
-        /* The sheet counts seconds but the log-in / log-out are read in whole minutes: a difference of 2 minutes or less is rounding, not time logged out */
-        if ((win - lg) * 60 <= 2) lg = win;
-        if (shortIdx.has(normName(r.Name) + '|' + date) && (win - lg) * 60 > LOLI_GRACE_MIN) { x.shortDisputed = true; lg = win; }   // approved short hours dispute: no lost hours that day
-        const gap = Math.round((win - lg) * 60);
-        gapC = gap > LOLI_GRACE_MIN ? gap : 0;            // logged out during the shift for more than the grace period
+        /* Only hours and minutes count: the sheet's hours are rounded UP to the next minute (10:39:15 = 10:40), because the log-in / log-out are read in whole minutes */
+        const shMin = Math.ceil(sh * 60 - 1e-6), winMin = Math.round(winO * 60);
+        let lgMin = Math.max(0, Math.min(winMin, shMin - outside));
+        if (shortIdx.has(normName(r.Name) + '|' + date) && winMin - lgMin > 0) { x.shortDisputed = true; lgMin = winMin; }   // approved short hours dispute: no lost hours that day
+        const lgO = lgMin / 60, gapO = winMin - lgMin;
+        rawLg = lgO; gapRaw = gapO > 0 ? gapO : 0;           // what happened, before the extra time is applied
+        coverGap = Math.min(gapO, Math.max(0, ext - coverLate));        // the extra time covers the short hours
+        const gap = gapO - coverGap;
+        lg = Math.max(0, win - gap / 60);
+        gapC = gap > 0 ? gap : 0;            // any time logged out during the shift (no leeway; the sheet's seconds are rounded up to the next minute)
       }
       x.loggedHrs = lg;
       x.gapMin = gapC;
+      x.otCovered = coverLate + coverGap;                 // minutes of late / short hours covered by extra time after the shift
+      /* The card still tells what happened (tag, minutes missed, hours logged / logged out); the attendance % already has the cover applied */
+      const rl = late > 0 ? late : 0;                   // no leeway for lateness: any minute late counts
+      if (x.otCovered && (rl || earlyC || gapRaw)) {
+        x.cov = { icon: TRACKER_STATUS.partial.icon, missed: rl + earlyC + gapRaw, loggedHrs: rawLg, gapMin: gapRaw,
+                  text: rl && earlyC ? 'Late / Left early' : rl ? 'Late' : earlyC ? 'Left early' : 'Short hours' };
+      }
     }
     if (lateC || earlyC || gapC) {
       const code = lateC && earlyC ? 'L/LE' : lateC ? 'LATE' : earlyC ? 'LE' : 'SH';
@@ -6412,7 +6429,7 @@ function buildShortIndex(rows) {
 /* The log-in / log-out dispute only makes sense when the log-in / log-out themselves cost hours (late, left early, missing times).
    When the whole shortfall is time logged out DURING the shift (Short hours) the times are right, so only the lost-hours dispute is offered. */
 const canDispute = x => ['present', 'partial', 'absent'].includes(x.kind) && x.exp > 0 && (x.worked / x.exp) * 100 < 99.95
-  && !(x.gapMin > 0 && (x.exp - x.worked) * 60 - x.gapMin <= 2);
+  && !(x.gapMin > 0 && (x.exp - x.worked) * 60 - x.gapMin < 0.5);
 
 /* One pop-up for every form: the Google Form sits in a frame, with the page's reminder note (if it has one) above it */
 function openPopupForm(title, url, noteHtml) {
@@ -7343,7 +7360,7 @@ function buildTracker() {
   const LEG = [
     ['present', 'Present', 'Shift completed and attendance recorded'],
     ['upcoming', 'Upcoming', 'Scheduled shift has not been completed yet'],
-    ['partial', 'Late / Left Early', `Log-in/log-out is more than ${LOLI_GRACE_MIN} minutes outside the scheduled shift, or logged-in hours are more than ${LOLI_GRACE_MIN} minutes short of it (* indicates an estimated half shift)`],
+    ['partial', 'Late / Left Early', `Any minute late, a log-out before the shift end, or logged-in hours short (only hours and minutes count; the sheet's seconds are rounded up to the next minute) (* indicates an estimated half shift)`],
     ['absent', 'Called Off / NCNS', 'Scheduled shift not worked (NCNS is automatically tagged when later LOLI Actual data exists but no attendance is recorded for the scheduled day)'],
     ['leave', 'Leave', 'Approved leave (VL)'],
     ['off', 'OFF', 'Scheduled day off']
@@ -7352,7 +7369,7 @@ function buildTracker() {
     '<div class="ti-title">🎨 Attendance Status Legend</div>' +
     LEG.map(([k, label, desc]) => `<div class="ti-row"><span class="trk-chip st-${k}">${TRACKER_STATUS[k].icon} ${label}</span><span class="ti-desc">${esc(desc)}</span></div>`).join('') +
     '<div class="ti-title" style="margin-top:12px">💡 What will this cost me?</div>' +
-    '<div class="ti-row"><span class="ti-desc">Every minute late or left early is deducted from that day\'s attendance %, even inside the ' + LOLI_GRACE_MIN + '-minute grace period (the grace period only decides the Late / Left Early tag). Example: 10 minutes late on an 11-hour shift is about −1.5% for that day (about −1.9% on a 9-hour shift). A day at 95% or higher shows green.</span></div>' +
+    '<div class="ti-row"><span class="ti-desc">Every minute late or left early is deducted from that day\'s attendance %, (there is no grace period: any minute late, left early or logged out tags the day). Example: 10 minutes late on an 11-hour shift is about −1.5% for that day (about −1.9% on a 9-hour shift). A day at 95% or higher shows green.</span></div>' +
     '<div class="ti-title" style="margin-top:12px">📋 Data Summary</div>' +
     `<div class="ti-sum"><span title="Log-in / log-out rows read from the LOLI Actual tab">🕘 LOLI Actual: ${loliInfo.rows} records</span>` +
     `<span>${rosterN} of ${estData.length} agents matched</span>` +
@@ -7572,7 +7589,7 @@ function lvDay(date, rows, idxCo, idxPto, ck, withLate = false, supF = ALL) {
     const c = idxCo.get(key);
     if (c && matchType(ATT_TYPES, c.Reason, ATT_OTHER).code === 'CO') { co.push(r.Name); cb[sp] = (cb[sp] || 0) + 1; return; }
     if (!withLate) return;
-    /* Running Late / Left Early: same rule as the Attendance tracker (more than the 10-minute grace period late or early, or a submitted Late / Left early record) */
+    /* Running Late / Left Early: same rule as the Attendance tracker (any minute late or early, or a submitted Late / Left early record) */
     const a = attendanceFor(r, date, todayStr, aidx);
     if (a.kind !== 'partial') return;
     if (a.code === 'LATE' || a.code === 'L/LE') { late.push(r.Name); lb[sp] = (lb[sp] || 0) + 1; }
