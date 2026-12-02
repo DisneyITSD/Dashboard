@@ -2240,9 +2240,9 @@ const MISROUTES_URL = MISROUTES_GID ? sheetUrl(MISROUTES_GID) : `https://docs.go
    MISROUTE_ENTRY           = optional pre-fill field numbers (form menu > Get pre-filled link), same idea as SHORT_ENTRY. Left empty, the form opens blank.
    MISROUTE_DISPUTE_GID     = the number after gid= in the form's response tab. Empty = statuses are not read.
    MISROUTE_NEEDS_APPROVAL  = true: a dispute shows Pending until the manager types "Approved" (or "Rejected") in the response tab's "Approval Status" column. */
-const MISROUTE_FORM_URL = '';
-const MISROUTE_ENTRY = { supervisor: '', agent: '', incident: '', submittedBy: '' };
-const MISROUTE_DISPUTE_GID = '';
+const MISROUTE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSeCUI9NWzFM-ZX4gDpg5vI_s9tmdHRUOJ6gfyHfbge4tnwiOg/viewform';
+const MISROUTE_ENTRY = { supervisor: 'entry.236803001', agent: 'entry.123812837', incident: 'entry.960066573', submittedBy: 'entry.371766484' };
+const MISROUTE_DISPUTE_GID = '1993477318';
 const MISROUTE_NEEDS_APPROVAL = true;
 /* "Roster By Date" tab (alignment history): Name | Supervisor | From | To   (From / To are optional)
    One row per PAST alignment. The weekly roster tabs always hold each agent's CURRENT supervisor, so when an agent moves,
@@ -3008,6 +3008,8 @@ const loadMisroutes = () => guard('misroutes', "Couldn't load the Misroutes tab"
     try { misDisputeIdx = buildMisDisputeIndex(await fetchCSV(sheetUrl(MISROUTE_DISPUTE_GID), { raw: true })); misDisputeInfo.rows = misDisputeIdx.size; }
     catch (e) { misDisputeInfo.error = e.message; }   // the misroutes still show; only the dispute statuses are missing
   }
+  misrouteRows.forEach(x => { x.cleared = misDisputeIdx.get(misIncKey(x.incident))?.status === 'approved'; });   // approved dispute: stays listed, but is not counted
+  applyMisDisputes();
 });
 /* ---------- Misroute dispute ---------- */
 const misDispEnabled = () => !!MISROUTE_FORM_URL;
@@ -3030,6 +3032,31 @@ function buildMisDisputeIndex(rows) {
     m.set(k, { status, reason: c.reason >= 0 ? clean(r[c.reason]) : '', by: c.by >= 0 ? clean(r[c.by]) : '' });
   });
   return m;
+}
+/* Approved disputes also come off the Misroutes COUNT of the Overall Metric Scorecard rows (agent + month), so the Stack Ranking, the scorecard cards and the Supervisor summary all use the corrected figure.
+   Works when the sheet gives Misroutes as a count; a column that already shows a % is left as the sheet has it. The sheet's own value is kept in row._misRaw, so it is recalculated from scratch on every load. */
+function applyMisDisputes() {
+  const rows = (typeof RAW !== 'undefined' && RAW.mcs) || mcsRows;
+  if (!rows || !rows.length || mcsI.agent < 0) return;
+  const col = agsumFindCol('Misroutes', mcsHeads.map(mcsKey));
+  if (col < 0) return;
+  const by = new Map();                                            // agent -> [{ ym, n }] approved disputes per month
+  misrouteRows.forEach(x => {
+    if (!x.cleared || !x.date) return;
+    const k = misNorm(x.agent), ym = x.date.slice(0, 7), l = by.get(k) || [];
+    const e = l.find(z => z.ym === ym); if (e) e.n++; else l.push({ ym, n: 1 });
+    by.set(k, l);
+  });
+  rows.forEach(r => {
+    if (r._misRaw === undefined) r._misRaw = r[col];
+    r[col] = r._misRaw;                                            // start again from the sheet's own figure
+    const txt = String(r._misRaw ?? '').trim(), l = by.get(misNorm(r[mcsI.agent]));
+    if (!l || !txt || /%\s*$/.test(txt)) return;
+    const n = metricVal(txt);
+    if (typeof n !== 'number') return;
+    const off = l.filter(z => mcsI.month < 0 || ssMonthMatches(r[mcsI.month], z.ym)).reduce((t, z) => t + z.n, 0);
+    if (off) r[col] = String(Math.max(0, n - off));
+  });
 }
 function misDisputeUrl(incident, name, supervisor, embedded) {
   const q = [];
@@ -3056,7 +3083,7 @@ function misDisputeCell(x) {
 }
 function misRowsHtml(rows) {
   return rows.length ? rows.map(x => `
-    <tr class="${supClass(x.supervisor)}" style="${supStyle(x.supervisor)}">
+    <tr class="${supClass(x.supervisor)}" style="${supStyle(x.supervisor)}${x.cleared ? ';opacity:.55' : ''}">
       <td>${esc(x.agent) || '—'}</td>
       <td>${esc(x.incident) || '—'}</td>
       <td>${esc(x.openGroup) || '—'}</td>
@@ -3088,8 +3115,8 @@ function buildMisroutes() {
     .filter(x => misInTeam(x.agent) && (sup === ALL || x.supervisor === sup) && perInRange(x.date, R) && (!q || up(x.agent).includes(q) || up(x.incident).includes(q)))
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.agent.localeCompare(b.agent));
   $('misTable').tBodies[0].innerHTML = misRowsHtml(rows);
-  $('misCount').textContent = rows.length;
-  $('misAgents').textContent = new Set(rows.map(x => misNorm(x.agent))).size;
+  $('misCount').textContent = rows.filter(x => !x.cleared).length;   // approved disputes are not counted
+  $('misAgents').textContent = new Set(rows.filter(x => !x.cleared).map(x => misNorm(x.agent))).size;
   const dOn = misDispEnabled(), dRows = rows.map(x => misDisputeIdx.get(misIncKey(x.incident))).filter(Boolean);
   $('misDispTh').hidden = !dOn; $('misDispHint').hidden = !dOn; $('misDispBox').hidden = !dOn;
   $('misDisputed').textContent = dRows.length + (dRows.length ? ' (' + dRows.filter(d => d.status === 'approved').length + ' approved)' : '');
@@ -5290,7 +5317,7 @@ const PERP_DATES = {
   pto: () => perDm(ptoList, r => normalizeDate(r['EST Date'])),
   calledOff: () => perDm(calledOffList, r => normalizeDate(r['EST Date'])),
   late: () => perDm(lateRows(), x => x.date),
-  mis: () => perDm(misrouteRows.filter(x => misInTeam(x.agent)), x => x.date),
+  mis: () => perDm(misrouteRows.filter(x => !x.cleared && misInTeam(x.agent)), x => x.date),
   lbprr: () => perDm(lbprrRows(), x => x.date),
   lvp: () => [...perDm(ptoList, r => normalizeDate(r['EST Date'])), ...perDm(calledOffList, r => normalizeDate(r['EST Date']))],
   trk: () => [...loliIdx.values()].flatMap(a => a.map(x => x.date)),
@@ -5597,7 +5624,7 @@ const loadMcs = () => guard('mcs', "Couldn't load the Overall Metric Scorecard t
     else if (!mcsCols.includes(i)) mcsCols.push(i);
   });
   RAW.mcs = rows.slice(h + 1).filter(r => clean(r[mcsI.agent])).map(r => mcsHeads.map((_, i) => clean(r[i])));
-  mcsRows = RAW.mcs; applyTeamFilter();
+  mcsRows = RAW.mcs; applyMisDisputes(); applyTeamFilter();
 });
 
 let mcsSel = new Set(), mcsSelInit = false;
