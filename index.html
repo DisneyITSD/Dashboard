@@ -2305,7 +2305,7 @@ const ATT_OTHER = { code: 'CO', icon: '🚫', color: '#dc3545', label: 'Called O
    STATE
    ===================================================================== */
 let estData = [], phData = [];
-let ptoList = [], calledOffList = [], announcementList = [], attTimeList = [], qaList = [];
+let ptoList = [], ptoAllList = [], ptoHalfIdx = new Map(), calledOffList = [], announcementList = [], attTimeList = [], qaList = [];
 let disputeIdx = new Map();   // normalized agent + '|' + EST shift date -> { login, logout, reason, by }
 let disputeInfo = { rows: 0, pending: 0, rejected: 0, noStatus: false, error: '' };
 let shortIdx = new Map();     // normalized agent + '|' + EST shift date -> approved Short hours dispute { reason, by }
@@ -2436,6 +2436,63 @@ const moIdx = s => { const m = String(s || '').trim(); if (/^\d{4}-\d{2}/.test(m
 const moClass = s => { const i = moIdx(s); return i < 0 ? '' : ' mo-' + i; };
 const recFor = (list, name, date) =>
   list.find(x => normName(x.Name) === normName(name) && normalizeDate(x['EST Date']) === date);
+/* ---------- Half-day PTO ----------
+   PTO tab columns Duration (Full / Half) and Half (First half / Second half). Blank Duration = full-day PTO (unchanged).
+   Shift Time stays the agent's full shift; the covered half is worked out from it:
+   first half = shift start to the midpoint, second half = midpoint to shift end.
+   Half-day rows are kept OUT of ptoList (so every full-day leave rule is untouched) and live in ptoHalfIdx / ptoAllList. */
+function halfSideOf(r) {
+  if (!/^HALF/.test(up(r && r.Duration))) return 0;
+  const h = up(r.Half);
+  return h.includes('SECOND') || /^2/.test(h) ? 2 : h.includes('FIRST') || /^1/.test(h) ? 1 : 0;
+}
+function setPtoRows(all) {
+  ptoAllList = all;
+  ptoList = all.filter(r => !halfSideOf(r));
+  ptoHalfIdx = new Map();
+  all.forEach(r => {
+    if (!halfSideOf(r)) return;
+    const k = normName(r.Name) + '|' + normalizeDate(r['EST Date']);
+    if (!ptoHalfIdx.has(k)) ptoHalfIdx.set(k, r);
+  });
+}
+/* rec = a half-day PTO row, shift = the agent's scheduled shift (used when the row has no readable Shift Time) */
+function halfCalc(rec, shift) {
+  const side = halfSideOf(rec);
+  const sv = String(rec['Shift Time'] ?? '').trim();
+  const p = (sv && up(sv) !== 'FALSE' && parseShift(sv)) || (shift && parseShift(shift));
+  if (!side || !p) return null;
+  const st = p[0], en = p[1] <= p[0] ? p[1] + 1440 : p[1];
+  /* The 1-hour lunch is unpaid, so each half = (shift - 1 hour) / 2 PAID hours (5 h on an 11 h shift).
+     The agent's scheduled lunch (Lunch column of the roster) sits inside whichever half it falls in, so that half is 1 hour longer on the clock. */
+  const d = normalizeDate(rec['EST Date']), ag = typeof findAgent === 'function' ? findAgent(rec.Name) : null;
+  let lunch = null;
+  try { const lr = ag && d ? rowFor(ag, d) : null; lunch = lr ? tm(lr['Lunch']) : null; } catch (e) { lunch = null; }
+  if (lunch != null && lunch < st) lunch += 1440;
+  const hasLunch = lunch != null && lunch >= st && lunch < en && en - st > 120;
+  const halfPaid = (en - st - (hasLunch ? 60 : 0)) / 2;
+  const mid = Math.round(hasLunch ? (lunch < st + halfPaid ? st + halfPaid + 60 : st + halfPaid) : (st + en) / 2);
+  const cov = side === 1 ? [st, mid] : [mid, en], wk = side === 1 ? [mid, en] : [st, mid];
+  const t = m => fmtAMPM(toHHMM(m));
+  const inWk = hasLunch && lunch >= wk[0] && lunch < wk[1], inCov = hasLunch && lunch >= cov[0] && lunch < cov[1];
+  const workPaid = (wk[1] - wk[0] - (inWk ? 60 : 0)) / 60, covPaid = (cov[1] - cov[0] - (inCov ? 60 : 0)) / 60;      // PAID hours (unpaid lunch removed)
+  return { rec, side, cov, off: cov[0] - st, len: cov[1] - cov[0], workLunch: inWk, workPaid, covPaid,
+           workShift: `${toHHMM(wk[0])} - ${toHHMM(wk[1])}`,
+           covText: `${t(cov[0])} - ${t(cov[1])}`, label: side === 1 ? 'First half' : 'Second half',
+           reason: rec.Reason || 'Leave' };
+}
+function halfFor(name, date, shift) {
+  const rec = ptoHalfIdx.get(normName(name) + '|' + date);
+  return rec ? halfCalc(rec, shift) : null;
+}
+/* Sup lookup: is this agent inside the covered half right now? (also checks last night's overnight shift) */
+function halfNow(r, date, mins, overnight) {
+  const chk = (d, off) => { const h = halfFor(r.Name, d, shiftFor(r, d)); return h && mins + off >= h.cov[0] && mins + off < h.cov[1] ? h : null; };
+  return chk(date, 0) || (overnight ? chk(addDays(date, -1), 1440) : null);
+}
+const halfTxt = c => c && c.halfLeave ? ` (+${c.halfLeave} half)` : '';
+const halfTag = h => h ? ` (½ ${h.label})` : '';
+const halfNoteHtml = x => x && x.half ? `<div class="cal-note" title="Half-day PTO: only the other half of the shift is expected">🌴 ½ day ${esc(x.half.reason)} · ${x.half.label} off${x.half.covText ? ' (' + x.half.covText + ')' : ''} · ${x.half.workPaid} paid hrs expected</div>` : '';
 const findAgent = (name, list = estData) => list.find(a => normName(a.Name) === normName(name));
 
 function matchType(types, reason, fallback) {
@@ -2572,8 +2629,7 @@ async function loadAttendance() {
       DISPUTE_GID ? fetchCSV(sheetUrl(DISPUTE_GID), { raw: true }).catch(e => { disputeInfo.error = e.message; return []; }) : Promise.resolve([]),
       SHORT_DISPUTE_GID ? fetchCSV(sheetUrl(SHORT_DISPUTE_GID), { raw: true }).catch(() => []) : Promise.resolve([])
     ]);
-    ptoList = ptoList.map(maskLeaveReason);
-    RAW.pto = ptoList; RAW.co = calledOffList; RAW.at = attTimeList; applyTeamFilter();
+    RAW.pto = ptoList.map(maskLeaveReason); RAW.co = calledOffList; RAW.at = attTimeList; applyTeamFilter();
     disputeIdx = buildDisputeIndex(disputeRows);
     shortIdx = buildShortIndex(shortRows);
     loadErrors.dispute = disputeInfo.error ? `Couldn't load the dispute form responses (${disputeInfo.error}) - check DISPUTE_GID and sharing`
@@ -2788,7 +2844,7 @@ const rowTeam = r => rowTeamRaw(r) || teamIdx.get(normName(r?.Name ?? r?.['Analy
 function applyTeamFilter(team = curTeam) {
   const f = a => team === 'All' ? a : a.filter(r => rowTeam(r) === team);
   if (RAW.est) { buildTeamIdx(); estData = f(RAW.est); phData = f(RAW.ph || []); }
-  if (RAW.pto) ptoList = f(RAW.pto);
+  if (RAW.pto) setPtoRows(f(RAW.pto));
   if (RAW.co) calledOffList = f(RAW.co);
   if (RAW.at) attTimeList = f(RAW.at);
   if (RAW.dailyRows) dailyMap = buildDailyMap(f(RAW.dailyRows));
@@ -3316,7 +3372,6 @@ function buildAutoRank() {
   }
   const sup = supSel.value || ALL, q = up($('arSearch').value);
   /* Past months: the points already stored in the Stack Ranking tab (as your Excel scored them). The current month is calculated live. */
-  const curYm = arMonths[arMonths.length - 1];
   const sCol = {}; [['att', 'attendance'], ['qa', 'call and ticket quality'], ['fcr', 'fcr'], ['wr', 'work rate'], ['mis', 'misroute rate'], ['total', 'total']].forEach(([c, h]) => { sCol[c] = metricHeads.findIndex(x => x.toLowerCase().trim() === h); });
   const sheetBy = new Map();
   if (metricIdx.agent >= 0 && metricIdx.month >= 0) metricRows.forEach(r => {
@@ -3434,22 +3489,6 @@ function buildAutoRank() {
   $('arWarn').hidden = !warn.length; $('arWarn').textContent = '⚠️ ' + warn.join(' ');
 }
 
-function arCopy() {
-  if (!arRows.length) { toast('Nothing to copy'); return; }
-  const num = v => v == null ? '' : v;
-  const tsv = arRows.map(a => [a.name, ...AR_COLS.map(([k]) => num(a.pts[k])), num(a.total)].join('\t')).join('\n');
-  (navigator.clipboard ? navigator.clipboard.writeText(tsv) : Promise.reject()).then(() => toast(`Copied ${arRows.length} agents - paste into Google Sheets`), () => toast('Could not copy'));
-}
-function arDownload() {
-  if (!arRows.length) { toast('Nothing to download'); return; }
-  const cell = v => { const t = v == null ? '' : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-  const head = ['Agent Name', 'Supervisor', 'Attendance %', 'Attendance pts', 'Call & Ticket Quality %', 'Call & Ticket Quality pts', 'FCR %', 'FCR pts', 'Misroute Rate %', 'Misroute Rate pts', 'Work Rate %', 'Work Rate pts', 'TOTAL', 'Rank', 'Attendance source'];
-  const lines = [head, ...arRows.map(a => [a.name, a.sup, ...AR_COLS.flatMap(([k, , , d]) => [a.v[k] == null || (k === 'att' && arHideAttPct) ? '' : a.v[k].toFixed(d), a.pts[k]]), a.total, a.rank, a.attSheet ? 'Stack Ranking tab' : a.v.att == null ? '' : 'Dashboard'])];
-  const blob = new Blob(['\uFEFF' + lines.map(l => l.map(cell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `stack-ranking-${arLabel.replace(/[^\w]+/g, '-')}.csv`;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
 
 
 const TAB_RENDERERS = {
@@ -3612,6 +3651,10 @@ function getAgentState(r, day, date) {
     const t = matchType(PTO_TYPES, pto.Reason, { ...PTO_OTHER, label: pto.Reason || 'PTO' });
     state = { cat: 'PTO', html: badge(t), order: 1 + t.order, rank: 1 };
   }
+  if (state.cat === 'WORKING') {
+    const h = halfFor(r.Name, date, r[day]);
+    if (h) state = { ...state, half: true, html: `✅ Working <span style="color:#17a2b8;font-weight:bold">· 🌴 ½ day ${esc(h.reason)} (${h.label})</span>` };
+  }
   const co = recFor(calledOffList, r.Name, date);
   if (co) {
     const t = matchType(ATT_TYPES, co.Reason, ATT_OTHER);
@@ -3627,7 +3670,8 @@ function dayInfo(date) {
     const scheduled = !isOff(r[day]);
     const leave = scheduled && !!recFor(ptoList, r.Name, date);
     const absent = scheduled && !leave && !!recFor(calledOffList, r.Name, date);
-    return { r, scheduled, leave, absent };
+    const half = scheduled && !leave ? halfFor(r.Name, date, r[day]) : null;      // half-day PTO
+    return { r, scheduled, leave, absent, half };
   });
 }
 
@@ -3678,8 +3722,10 @@ function runLookup() {
       overnight ? recFor(ptoList, r.Name, addDays(date, -1)) : null
     ].find(x => x && isWithinShift(x, r));
 
-    if (p) {
-      pto.push({ name: p.Name, reason: p.Reason || 'Leave' });
+    /* Half-day PTO: on leave only while the covered half is running, otherwise the agent is treated as working */
+    const hp = p ? null : halfNow(r, date, mins, overnight);
+    if (p || hp) {
+      pto.push({ name: r.Name, reason: p ? (p.Reason || 'Leave') : `${hp.reason} (½ day · ${hp.label})` });
       return;
     }
     const co = calledOffList.find(x => normName(x.Name) === normName(r.Name) && isWithinShift(x, r));
@@ -3850,13 +3896,14 @@ function refreshForecast() {
 function coverageGaps(r, s) {
   const none = { out: false, gaps: [] };
   if (recFor(ptoList, r.Name, s.date)) return { out: true, gaps: [] };
+  const hf = halfFor(r.Name, s.date, shiftFor(r, s.date)), hg = hf ? [[s.start + hf.off, s.start + hf.off + hf.len]] : [];      // half-day PTO: out only for the covered half
   const co = recFor(calledOffList, r.Name, s.date);
   const ent = timeEntries().get(normName(r.Name) + '|' + s.date);
   if (co && !matchType(ATT_TYPES, co.Reason, ATT_OTHER).partial) return { out: true, gaps: [] };   // NCNS / called off
-  if (!co && !ent) return none;
+  if (!co && !ent) return hg.length ? { out: false, gaps: hg } : none;
 
   const p = parseShift(shiftFor(r, s.date));
-  if (!p) return { out: !!co, gaps: [] };
+  if (!p) return { out: !!co, gaps: hg };
   const len = s.end - s.start, rc = up(co?.Reason);
   const inT = parseClock(ent?.login), outT = parseClock(ent?.logout);
   const wantLate = rc.includes('LATE') || inT != null, wantEarly = rc.includes('LEFT') || outT != null;
@@ -3865,7 +3912,7 @@ function coverageGaps(r, s) {
   let late = !wantLate ? 0 : inT != null ? Math.max(0, clockDiff(inT, p[0])) : guess;
   let early = !wantEarly ? 0 : outT != null ? Math.max(0, clockDiff(p[1], outT)) : guess;
   late = Math.min(late, len); early = Math.min(early, len - late);
-  return { out: false, gaps: [[s.start, s.start + late], [s.end - early, s.end]] };
+  return { out: false, gaps: [[s.start, s.start + late], [s.end - early, s.end], ...hg] };
 }
 
 function coverageSlots(date) {
@@ -3990,12 +4037,12 @@ function buildDailyOverview() {
   const sets = {
     scheduled: info.filter(x => x.scheduled),
     present: info.filter(x => x.scheduled && !x.leave && !x.absent),
-    leave: info.filter(x => x.leave),
+    leave: info.filter(x => x.leave || x.half),
     absent: info.filter(x => x.absent)
   };
   const bySup = list => {
     const g = {};
-    list.forEach(x => (g[x.r.Supervisor || 'Unassigned'] ??= []).push(x.r.Name));
+    list.forEach(x => (g[x.r.Supervisor || 'Unassigned'] ??= []).push(x.r.Name + halfTag(x.half)));
     return Object.entries(g).map(([s, names]) =>
       `<div><strong>👔 ${esc(s)}</strong><br><br>${names.map(esc).join('<br>')}<hr></div>`).join('');
   };
@@ -4311,7 +4358,7 @@ function buildScheduleView() {
   });
 
   const counts = { WORKING: 0, PTO: 0, ATTENDANCE: 0, OFF: 0 };
-  rows.forEach(x => counts[x.cat]++);
+  rows.forEach(x => { counts[x.cat]++; if (x.half && x.cat === 'WORKING') counts.PTO++; });      // half-day PTO agents also count under Leaves
 
   $('scheduleTable').tBodies[0].innerHTML = rows.map(({ r, shift, html, cat }) => `
     <tr class="${supClass(r.Supervisor)} ${cat === 'OFF' ? 'roster-off' : ''}" style="${supStyle(r.Supervisor)}">
@@ -4417,7 +4464,7 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
   const head = `<div class="agent-sum">
     <div><div class="as-name">${esc(r.Name)}</div><div class="as-sup">${esc(r.Supervisor || 'Unassigned')}</div></div>
     <div><div class="as-pct" style="color:${sm.pct == null ? 'inherit' : sm.pct >= 95 ? '#16a34a' : sm.pct >= 91 ? '#d97706' : '#dc2626'}">${trackerPct(sm)}</div><div class="as-lbl">Attendance this month${ph ? ' (EST days)' : ''}</div>
-      <div class="as-sub">${sm.hoursWorked.toFixed(1)} / ${sm.hoursExp.toFixed(1)} hrs · ✔ ${sm.present} · ◐ ${sm.partial} · ✖ ${sm.absent} · 🌴 ${sm.leave}${chg ? ' · 🔁 ' + chg + ' changed' : ''}</div>
+      <div class="as-sub">${sm.hoursWorked.toFixed(1)} / ${sm.hoursExp.toFixed(1)} hrs · ✔ ${sm.present} · ◐ ${sm.partial} · ✖ ${sm.absent} · 🌴 ${sm.leave}${halfTxt(sm)}${chg ? ' · 🔁 ' + chg + ' changed' : ''}</div>
       <div class="as-sub">🚻 Total restroom: <b>${fmtHMS(restHrs)}</b></div>
       <div class="as-sub">⏳ Lost Hours: <b>${fmtHMS(lostHrs)}</b></div></div>
     <div class="as-brk">${tile('Break 1', r['Break 1'], 15, '')}${tile('Lunch', r['Lunch'], 60, 'lunch')}${tile('Break 2', r['Break 2'], 15, '')}${tile('Break 3', r['Break 3'], 15, '')}${isLact(r.Name) ? tile('Lactation Break 1', r['Lactation 1'], LACTATION_MIN, '') + tile('Lactation Break 2', r['Lactation 2'], LACTATION_MIN, '') : ''}</div>
@@ -4514,7 +4561,6 @@ function buildRosterView() {
     const sum = trackerSummary(est);
     const tds = cells.map(c => {
       const p = parseShift(c.shift), off = !p;
-      const len = p ? (p[1] <= p[0] ? p[1] + 1440 - p[0] : p[1] - p[0]) : 0;
       const text = off ? 'OFF' : ph ? `${short12(phHHMM(c.estDate || c.date, p[0]))}-${short12(phHHMM(c.estDate || c.date, p[1]))}` : `${short12(toHHMM(p[0]))}-${short12(toHHMM(p[1]))}`;
       const nid = c.note ? noteList.push({ name: r.Name, date: c.date, note: c.note }) : 0;
       const tip = actualTip(c.att) + (c.note ? '\n📝 ' + c.note : '');
@@ -4589,13 +4635,15 @@ function buildTeamView() {
    ===================================================================== */
 const RECORD_COLS = { 'Name': '👤 Agent Name', 'EST Date': '📅 Date', 'Shift Time': '🕒 Shift Time (EST)', 'Reason': '🚦 Reason', 'Supervisor': '🧑‍💼 Supervisor' };
 /* One cell of the Leaves / Absenteeism tables; the Shift Time column (EST) is shown as AM / PM, and a blank or FALSE value as — */
+const recCols = kind => kind === 'pto' ? { ...RECORD_COLS, 'Duration': '⏳ Duration' } : RECORD_COLS;
 const recordCell = (r, c) => {
+  if (c === 'Duration') { const s = halfSideOf(r); if (!s) return 'Full day'; const h = halfCalc(r, ''); return esc(`Half · ${s === 2 ? 'Second half' : 'First half'}`) + (h ? `<br><small>${esc(h.covText)}</small>` : ''); }
   if (c !== 'Shift Time') return esc(r[c]);
   const v = String(r[c] ?? '').trim();
   return !v || up(v) === 'FALSE' ? '—' : esc(convertShiftRange(v));
 };
 const RECORD_VIEWS = {
-  pto: { table: 'ptoTable',       list: () => ptoList,       sup: 'ptoSupervisor',       date: 'ptoDate',       per: 'ptoPer',       search: 'ptoSearch',       empty: 'No PTO records found' },
+  pto: { table: 'ptoTable',       list: () => ptoAllList,       sup: 'ptoSupervisor',       date: 'ptoDate',       per: 'ptoPer',       search: 'ptoSearch',       empty: 'No PTO records found' },
   att: { table: 'calledOffTable', list: () => calledOffList, sup: 'calledOffSupervisor', date: 'calledOffDate', per: 'calledOffPer', search: 'calledOffSearch', empty: 'No Called Off records found' }
 };
 
@@ -4603,7 +4651,7 @@ function buildRecordTable(kind) {
   const v = RECORD_VIEWS[kind], table = $(v.table), list = v.list();
   if (!list.length) { table.tBodies[0].innerHTML = `<tr><td>${v.empty}</td></tr>`; return; }
 
-  table.tHead.innerHTML = '<tr>' + Object.entries(RECORD_COLS)
+  table.tHead.innerHTML = '<tr>' + Object.entries(recCols(kind))
     .map(([c, title]) => `<th onclick="sortBy('${kind}','${c}')">${title}</th>`).join('') + '</tr>';
 
   const sup = $(v.sup).value, R = perRecRange(v.per, v.date), q = up($(v.search).value);
@@ -4629,7 +4677,7 @@ function buildRecordTable(kind) {
     : dir * String(a[col] || '').localeCompare(String(b[col] || '')));
 
   table.tBodies[0].innerHTML = rows.map(r =>
-    '<tr>' + Object.keys(RECORD_COLS).map(c => `<td>${recordCell(r, c)}</td>`).join('') + '</tr>').join('');
+    '<tr>' + Object.keys(recCols(kind)).map(c => `<td>${recordCell(r, c)}</td>`).join('') + '</tr>').join('');
 }
 
 function clearRecordDate(kind) {
@@ -5074,6 +5122,8 @@ function openQaDetail(id) {
    With 2+ months the scores are averaged per agent (ignoring "No Data").
    ===================================================================== */
 /* Sortable value: "No Data"/blank -> null, h:mm:ss -> seconds, 48.97% -> 48.97 */
+/* Overall Metric Scorecard: an N/A (or #N/A) in the sheet is shown as - */
+const naDash = v => /^#?n\/?a$/i.test(String(v ?? '').trim()) ? '-' : v;
 function metricVal(v) {
   if (!v || /no data/i.test(v)) return null;
   if (v.includes(':')) return v.split(':').reduce((s, p) => s * 60 + (parseFloat(p) || 0), 0);
@@ -5315,14 +5365,14 @@ const perPrevMonth = () => { const t = estNow(); return ymd(new Date(t.getFullYe
 /* Months offered in the list = the months that have data on file for that page (newest first) */
 const perDm = (rows, f) => (rows || []).map(f);
 const PERP_DATES = {
-  pto: () => perDm(ptoList, r => normalizeDate(r['EST Date'])),
+  pto: () => perDm(ptoAllList, r => normalizeDate(r['EST Date'])),
   calledOff: () => perDm(calledOffList, r => normalizeDate(r['EST Date'])),
   late: () => perDm(lateRows(), x => x.date),
   mis: () => perDm(misrouteRows.filter(x => !x.cleared && misInTeam(x.agent)), x => x.date),
   lbprr: () => perDm(lbprrRows(), x => x.date),
-  lvp: () => [...perDm(ptoList, r => normalizeDate(r['EST Date'])), ...perDm(calledOffList, r => normalizeDate(r['EST Date']))],
+  lvp: () => [...perDm(ptoAllList, r => normalizeDate(r['EST Date'])), ...perDm(calledOffList, r => normalizeDate(r['EST Date']))],
   trk: () => [...loliIdx.values()].flatMap(a => a.map(x => x.date)),
-  wrp: () => [...[...loliIdx.values()].flatMap(a => a.map(x => x.date)), ...perDm(ptoList, r => normalizeDate(r['EST Date'])), ...perDm(calledOffList, r => normalizeDate(r['EST Date'])), ...perDm(callDriverRows, x => x.d)]
+  wrp: () => [...[...loliIdx.values()].flatMap(a => a.map(x => x.date)), ...perDm(ptoAllList, r => normalizeDate(r['EST Date'])), ...perDm(calledOffList, r => normalizeDate(r['EST Date'])), ...perDm(callDriverRows, x => x.d)]
 };
 function perMonthList(p, st) {
   let ds = []; try { ds = PERP_DATES[p] ? PERP_DATES[p]() : []; } catch (e) {}
@@ -5681,7 +5731,7 @@ function mcsAggregate(rowsIn) {
       if (k.kind === 'text' && mcsIsSum(h) && i !== I.sup && i !== I.agent) k = { kind: 'num' };   // a summed column is never treated as text
       if (i === I.sup || k.kind === 'text') return latest(i);
       const pairs = list.map(r => [metricVal(r[i]), r]).filter(p => typeof p[0] === 'number');
-      if (!pairs.length) return list.some(r => /no data/i.test(r[i])) ? 'No Data' : '';
+      if (!pairs.length) return list.some(r => /no data/i.test(r[i])) ? 'No Data' : list.some(r => naDash(r[i]) === '-') ? 'N/A' : '';
       let v;
       if (mcsIsSum(h)) {
         v = pairs.reduce((a, p) => a + p[0], 0);
@@ -5750,7 +5800,7 @@ function buildMcs() {
       list.sort((a, b) => rank(a[I.month]) - rank(b[I.month]));
       const sc = supOf(list[list.length - 1]), g = normName(list[0][I.agent]), open = mcsOpen.has(g);
       const row = (r, label, cls, hid) => `<tr class="${cls}" data-g="${esc(g)}" style="${supStyle(sc)}"${hid ? ' hidden' : ''}>` +
-        mcsCols.map(i => { const b = i === I.agent || i === I.sup ? '' : mcsBand(mcsHeads[i], r[i], r._n); return `<td${b ? ` class="kc-${b}"` : ''}>${i === I.agent ? label : esc(i === I.sup ? sc : r[i]) || '—'}</td>`; }).join('') + '</tr>';
+        mcsCols.map(i => { const b = i === I.agent || i === I.sup ? '' : mcsBand(mcsHeads[i], r[i], r._n); return `<td${b ? ` class="kc-${b}"` : ''}>${i === I.agent ? label : esc(i === I.sup ? sc : naDash(r[i])) || '—'}</td>`; }).join('') + '</tr>';
       if (list.length < 2) return row(list[0], `${esc(list[0][I.agent])} <small>· ${esc(list[0][I.month] || '')}</small>`, 'mcs-single sup-row', false);
       /* collapsible agent row = Total for the ticked months; click it to show / hide the monthly rows */
       return row(mcsAggregate(list)[0], `<span class="caret"></span>${esc(list[0][I.agent])}`, `grp-head mcs-agent sup-row${open ? ' open' : ''}`, false) +
@@ -5783,7 +5833,7 @@ function buildMcs() {
       mcsCols.map(i => {
         if (i === I.agent && r._n && r._n < mcsSel.size) return `<td>${esc(r[i])} <small class="mo" title="Totals / averages cover only the months this agent has data">(${r._n}/${mcsSel.size} mo)</small></td>`;
         const b = i === I.sup ? '' : mcsBand(mcsHeads[i], r[i], r._n);
-        return `<td${b ? ` class="kc-${b}"` : ''}>${esc(i === I.sup ? sc : r[i]) || '—'}</td>`;
+        return `<td${b ? ` class="kc-${b}"` : ''}>${esc(i === I.sup ? sc : naDash(r[i])) || '—'}</td>`;
       }).join('') + '</tr>';
   }).join('') : `<tr><td colspan="${mcsCols.length || 1}">No agents found</td></tr>`;
   rows.forEach(r => mcsExport.rows.push(exLine(r, r[I.month] || [...mcsSel].join(' / '))));
@@ -5931,6 +5981,9 @@ function buildShiftChanges(date, mins, supFilter) {
    missed (estimated, marked *) until the actual times are submitted.
    ===================================================================== */
 const SHIFT_HOURS_DEFAULT = 11;
+/* Half-day PTO only: does the LOLI Actual "Total Logged-in Hours" still count the unpaid lunch hour (agent stays logged in at lunch)?
+   false = the sheet's hours already exclude lunch. true (current: the sheet's hours DO include lunch) = the lunch hour is taken off the sheet's hours when the worked half contains lunch. */
+const LOLI_HOURS_INCLUDE_LUNCH = true;
 
 /* ---------- Unavailable Time page: Break / Overbreak / Lunch / Overlunch / Restroom / Project (LBPRR tab) + Total Logged-in Hours (LOLI Actual tab) ----------
    Columns are found by their header words, so the order in the sheet doesn't matter. Times are shown as written in the sheet.
@@ -6330,7 +6383,10 @@ function attendanceBase(r, date, today, idx) {
 /* Adds minutes missed, hours expected and hours worked to each day */
 function attendanceFor(r, date, today, idx, leeway = 0) {      // leeway = minutes late that are forgiven (only the Attendance tracker tab passes it)
   const x = attendanceBase(r, date, today, idx);
-  const exp = shiftHours(x.shift);
+  const half = !['leave', 'off'].includes(x.kind) ? halfFor(r.Name, date, x.shift) : null;      // half-day PTO: only the other half is expected
+  const eShift = half ? half.workShift : x.shift, endShift = half && half.side === 2 ? eShift : x.shift;
+  x.half = half;
+  const exp = half ? half.workPaid : shiftHours(eShift);      // half-day PTO: expected = PAID hours of the half that is worked (lunch removed)
   const rec = idx.att.get(normName(r.Name) + '|' + date);
 
   x.missed = 0;
@@ -6339,21 +6395,22 @@ function attendanceFor(r, date, today, idx, leeway = 0) {      // leeway = minut
   x.outTime = rec?.logoutTime || '';
 
   /* Actual log-in / log-out from the LOLI Actual tab (a supervisor-submitted time entry still takes priority) */
-  const p0 = parseShift(x.shift);
+  const p0 = parseShift(eShift);
   /* A submitted time entry only needs the LOLI Actual sheet when it is missing a log-in or a log-out: the missing side is filled from the sheet */
   const eligible = !(x.inTime && x.outTime) && p0 && ['present', 'upcoming', 'partial'].includes(x.kind);
-  const loli = eligible ? loliFor(r, date, x.shift) : null;
+  const loli = eligible ? loliFor(r, date, eShift) : null;
   const dsp = eligible ? disputeIdx.get(normName(r.Name) + '|' + date) : null;    // supervisor dispute replaces the actual time
   const formIn = x.inTime ? parseClock(x.inTime) : null, formOut = x.outTime ? parseClock(x.outTime) : null;
   const act = loli || dsp ? { login: dsp?.login ?? formIn ?? loli?.login ?? null, logout: dsp?.logout ?? formOut ?? loli?.logout ?? null } : null;
   if (act) {
-    const ended = shiftEnded(x.shift, date, today);
+    const ended = shiftEnded(endShift, date, today);
     /* Without a dispute, the sheet's own Minutes Late / Minutes Early are used; otherwise they are worked out from the times */
     const sheet = loli && !dsp ? loli : null;
-    const lateRaw = sheet && sheet.late != null ? sheet.late : act.login != null ? Math.max(0, clockDiff(act.login, p0[0])) : 0;
+    const sheetLE = sheet && !half ? sheet : null;      // the sheet's Minutes Late / Early are measured against the FULL shift, so half-day PTO days work them out from the times
+    const lateRaw = sheetLE && sheetLE.late != null ? sheetLE.late : act.login != null ? Math.max(0, clockDiff(act.login, p0[0])) : 0;
     const late = lateRaw > leeway ? lateRaw : 0;                      // leeway: up to N minutes late is ignored; beyond it the full minutes count
     const lateForgiven = lateRaw - late;                              // minutes late that were forgiven (also not treated as logged-out time)
-    const earlyAll = sheet && sheet.early != null ? sheet.early : act.logout != null ? Math.max(0, clockDiff(p0[1], act.logout)) : 0;
+    const earlyAll = sheetLE && sheetLE.early != null ? sheetLE.early : act.logout != null ? Math.max(0, clockDiff(p0[1], act.logout)) : 0;
     const early = ended || dsp?.logout != null ? earlyAll : 0;           // a final logout only counts once the shift is over
     /* Extra time logged AFTER the shift end (out at 8:15 PM on an 8:00 PM shift) covers the SHORT HOURS only (time logged out during the shift); lateness is never covered */
     const ext = ended && act.logout != null ? Math.max(0, clockDiff(act.logout, p0[1])) : 0;
@@ -6375,11 +6432,11 @@ function attendanceFor(r, date, today, idx, leeway = 0) {      // leeway = minut
       const winO = Math.max(0, exp - (late + early) / 60);              // before the extra time is applied
       const win = Math.max(0, exp - (lateNet + early) / 60);            // after the extra time has covered the lateness
       let lg = win, rawLg = winO, gapRaw = 0;
-      const sh = sheet ? (sheet.hours != null ? sheet.hours : sheet.short != null ? exp - sheet.short : null) : null;
+      const sh = sheet ? (sheet.hours != null ? sheet.hours : sheet.short != null && !half ? exp - sheet.short : null) : null;
       if (sh != null) {
         const outside = (act.login != null ? Math.max(0, clockDiff(p0[0], act.login)) : 0) + (act.logout != null ? Math.max(0, clockDiff(act.logout, p0[1])) : 0);
         /* Only hours and minutes count: the sheet's hours are rounded UP to the next minute (10:39:15 = 10:40), because the log-in / log-out are read in whole minutes */
-        const shMin = Math.ceil(sh * 60 - 1e-6), winMin = Math.round(winO * 60);
+        const shMin = Math.ceil(sh * 60 - 1e-6) - (half && half.workLunch && LOLI_HOURS_INCLUDE_LUNCH ? 60 : 0), winMin = Math.round(winO * 60);
         let lgMin = Math.max(0, Math.min(winMin, shMin + lateForgiven - outside));
         if (shortIdx.has(normName(r.Name) + '|' + date) && winMin - lgMin > 0) { x.shortDisputed = true; lgMin = winMin; }   // approved short hours dispute: no lost hours that day
         const lgO = lgMin / 60, gapO = winMin - lgMin;
@@ -6412,7 +6469,7 @@ function attendanceFor(r, date, today, idx, leeway = 0) {      // leeway = minut
     }
   }
   if (x.kind === 'partial' && !x.actual) {
-    const p = parseShift(x.shift);
+    const p = parseShift(eShift);
     const inT = parseClock(x.inTime), outT = parseClock(x.outTime);
     if (inT == null && outT == null) {
       // No time submitted yet: assume half the shift was missed
@@ -6428,7 +6485,7 @@ function attendanceFor(r, date, today, idx, leeway = 0) {      // leeway = minut
   /* Auto NCNS: the shift is over, the agent was expected to work (not OFF / leave / called off) and the LOLI Actual sheet
      has rows for a LATER date (data pulled in past this day) but holds no log-in for this day. The sheet's last date and anything after it stay Present. */
   if (x.kind === 'present' && !act && !rec && p0 && loliInfo.lastDate && date >= NCNS_AUTO_FROM && date < loliInfo.lastDate
-      && loliInfo.names && loliInfo.names.has(normName(r.Name)) && !loliFor(r, date, x.shift)) {
+      && loliInfo.names && loliInfo.names.has(normName(r.Name)) && !loliFor(r, date, eShift)) {
     const t = matchType(ATT_TYPES, 'NCNS', ATT_OTHER);
     Object.assign(x, { kind: 'absent', text: t.label, code: t.code, icon: t.icon, reason: 'NCNS (no log-in in LOLI Actual)', autoNcns: true });
   }
@@ -6444,6 +6501,7 @@ function trackerSummary(info) {
   const c = { present: 0, upcoming: 0, absent: 0, partial: 0, leave: 0, off: 0 };
   info.forEach(x => c[x.kind]++);
   c.expected = c.present + c.upcoming + c.absent + c.partial + c.leave;
+  c.halfLeave = info.filter(x => x.half && x.kind !== 'off').length;      // half-day PTO days (these stay inside Present / Late / etc.)
   c.hoursExp = info.reduce((s, x) => s + x.exp, 0);
   c.hoursWorked = info.reduce((s, x) => s + x.worked, 0);
   c.pct = c.hoursExp ? (c.hoursWorked / c.hoursExp) * 100 : null;
@@ -6460,10 +6518,10 @@ const actualTip = x => x.autoNcns ? 'NCNS - no log-in / log-out in LOLI Actual' 
 
 /* Daily attendance % shown in the calendar cells: hours worked ÷ hours expected for that day (leave, OFF and upcoming days have none) */
 const dayPctHtml = x => {
-  if (!x || !(x.exp > 0)) return '';
+  if (!x || !(x.exp > 0)) return halfNoteHtml(x);
   const pct = Math.min(100, (x.worked / x.exp) * 100);
   const band = pct >= 95 ? 'st-present' : pct >= 91 ? 'st-partial' : 'st-absent';
-  return `<div class="cal-note cal-pct ${band}" title="Hours worked ÷ hours expected for this day">📊 ${x.estimated ? '~' : ''}${pct.toFixed(1)}% attendance</div>`;
+  return halfNoteHtml(x) + `<div class="cal-note cal-pct ${band}" title="Hours worked ÷ hours expected for this day">📊 ${x.estimated ? '~' : ''}${pct.toFixed(1)}% attendance</div>`;
 };
 
 /* =====================================================================
@@ -6845,7 +6903,7 @@ function buildAgentSummary() {
     const v = myRow ? myRow[i] : '', nd = !v || /no data/i.test(v);
     if (nd) return cardC(label, '—', '#1e88e5', 'Overall Metric Scorecard', tip);
     const num = metricVal(v);
-    const shown = blue && typeof num === 'number' ? num.toLocaleString() : esc(v);
+    const shown = blue && typeof num === 'number' ? num.toLocaleString() : esc(naDash(v));
     return cardC(label, shown, blue ? '#1e88e5' : bc(mcsBand(mcsHeads[i], v, myRow && myRow._n)), 'Overall Metric Scorecard', tip);
   };
   const totals = D.agents.map(x => sumRoll(x, selYm).total).filter(v => v != null).sort((p, q) => q - p);
@@ -6863,7 +6921,7 @@ function buildAgentSummary() {
     scCard('Tickets Opened', '🎫 Tickets opened', true);
 
   /* Overall Metric Scorecard: the same table as Performance > Metric Scorecard (the agent's month rows and a Total row for several months) */
-  const sCell = (v, i, n) => { if (/no data/i.test(v || '')) return '<td class="nodata">No Data</td>'; const b = mcsBand(mcsHeads[i], v, n); return `<td${b ? ` class="kc-${b}"` : ''}>${esc(v) || '—'}</td>`; };
+  const sCell = (v, i, n) => { if (/no data/i.test(v || '')) return '<td class="nodata">No Data</td>'; const b = mcsBand(mcsHeads[i], v, n); return `<td${b ? ` class="kc-${b}"` : ''}>${esc(naDash(v)) || '—'}</td>`; };
   const sRow = (label, r, cls) => `<tr class="${cls}"><td>${label}</td>${scoreCols.map(i => sCell(r[i], i, r._n)).join('')}</tr>`;
   const scores = myC.length && scoreCols.length ? `<table id="agSumMcs" class="nosort"><thead><tr><th>Month</th>${scoreCols.map(i => `<th>${esc(mcsHeads[i])}</th>`).join('')}</tr></thead><tbody>${
     myC.map(r => sRow(esc(r[cI.month] || '—'), r, '')).join('') +
@@ -6903,7 +6961,7 @@ function buildAgentSummary() {
     <div class="trk-legend" style="margin-top:12px"><span class="trk-chip st-present">Green: target met</span><span class="trk-chip st-partial">Amber: just below</span><span class="trk-chip st-absent">Red: well below</span></div>`;
 }
 
-const trackerTip = x => [x.shift && !isOff(x.shift) ? `Shift: ${convertShiftRange(x.shift)} EST` : '', actualTip(x)].filter(Boolean).join('\n');
+const trackerTip = x => [x.shift && !isOff(x.shift) ? `Shift: ${convertShiftRange(x.shift)} EST` : '', x.half ? `Half-day ${x.half.reason}: ${x.half.label} off (${x.half.covText})` : '', actualTip(x)].filter(Boolean).join('\n');
 
 /* Team total: adds up every agent shown (counts and hours for the month) */
 const trackerBand = p => p == null ? '' : p >= 95 ? ' st-present' : p >= 91 ? ' st-partial' : ' st-absent';
@@ -6959,13 +7017,13 @@ function trackerGridHtml(rows, monthOf, days, today) {
       <td class="trk-sum" title="Present">${team.c.present}</td>
       <td class="trk-sum" title="Late / Left early">${team.c.partial}</td>
       <td class="trk-sum" title="Called off / NCNS">${team.c.absent}</td>
-      <td class="trk-sum" title="Leave">${team.c.leave}</td>
+      <td class="trk-sum" title="Leave">${team.c.leave}${halfTxt(team.c)}</td>
       <td class="trk-sum${trackerBand(team.c.pct)}" title="Team hours worked / hours expected">${trackerPct(team.c)}</td>
       <td colspan="${days.length}"></td></tr>`;
 
   const body = rows.map(r => {
     const info = monthOf(r), c = trackerSummary(info), sh = trackerShiftInfo(info);
-    const cells = info.map(x => `<td class="trk-cell st-${x.kind}" title="${esc(trackerTip(x))}">${esc(x.code)}${x.estimated ? '*' : ''}</td>`).join('');
+    const cells = info.map(x => `<td class="trk-cell st-${x.kind}" title="${esc(trackerTip(x))}">${esc(x.code)}${x.estimated ? '*' : ''}${x.half ? '½' : ''}</td>`).join('');
     return `<tr class="${supClass(r.Supervisor)}" style="${supStyle(r.Supervisor)}">
       <td class="trk-agent">${esc(r.Name)}</td>
       <td class="trk-shift" title="${esc(sh.tip)}">${esc(sh.text)}${sh.varies ? ' 🔁' : ''}</td>
@@ -6973,7 +7031,7 @@ function trackerGridHtml(rows, monthOf, days, today) {
       <td class="trk-sum" title="Present">${c.present}</td>
       <td class="trk-sum" title="Late / Left early">${c.partial}</td>
       <td class="trk-sum" title="Called off / NCNS">${c.absent}</td>
-      <td class="trk-sum" title="Leave">${c.leave}</td>
+      <td class="trk-sum" title="Leave">${c.leave}${halfTxt(c)}</td>
       <td class="trk-sum${trackerBand(c.pct)}" title="Hours worked / hours expected (green 95%+, amber 91-94.9%, red below 91%)">${trackerPct(c)}</td>
       ${cells}</tr>`;
   }).join('');
@@ -7136,10 +7194,10 @@ function buildWeeklyReportInner() {
   $('wrWeekLbl').textContent = mode === 'week' ? 'Mon ' + wrFmt(mon) + ' – Sun ' + wrFmt(sun) : mode === 'month' ? nd + ' days' : nd + ' day' + (nd === 1 ? '' : 's') + ' · ' + rangeLbl + (wrClip ? ' (limited to ' + WR_MAX + ' days)' : '');
   if (!estData.length) { box.innerHTML = '<div class="empty" style="--c:#6c757d">Schedule data must be loaded first</div>'; $('wrNavLbl').textContent = ''; $('wrDots').innerHTML = ''; return; }
 
-  const ckey = [estData.length, ptoList.length, calledOffList.length, attTimeList.length, qaList.length, dailyAgentRows.length, callDriverRows.length, attPointVer, ptoWeeklyVer, [...rosterHist.values()].reduce((n, l) => n + l.length, 0), today].join('|');
+  const ckey = [estData.length, ptoAllList.length, calledOffList.length, attTimeList.length, qaList.length, dailyAgentRows.length, callDriverRows.length, attPointVer, ptoWeeklyVer, [...rosterHist.values()].reduce((n, l) => n + l.length, 0), today].join('|');
   if (wrCache.key !== ckey) { wrCache.key = ckey; wrCache.map.clear(); }
   const idx = { pto: indexRecords(ptoList), att: indexAttendance(calledOffList, attTimeList) };
-  const idxCo = indexRecords(calledOffList), idxPto = idx.pto, lck = ALL + '|';
+  const idxCo = indexRecords(calledOffList), idxPto = indexRecords(ptoAllList), lck = ALL + '|';
   const names = new Set(estData.map(r => normName(r.Name)));
   const display = new Map(estData.map(r => [normName(r.Name), r.Name]));
   const qaRows = qaList.map((x, id) => ({ id, d: normalizeDate(x.CallDate), n: normName(x['Analyst Name']), v: qaPct(x.Score) })).filter(x => x.v != null && names.has(x.n));
@@ -7470,7 +7528,7 @@ document.addEventListener('keydown', e => {
 function buildTracker() {
   const body = $('trackerBody');
   const trkSingle = trkSync();
-  const tv = $('trackerView').value, pre = perIsPreset(tv);
+  const tv = $('trackerView').value;
   const rg = tv === 'range';
   $('trackerPrev').hidden = $('trackerNext').hidden = !trkSingle;
   $('trackerMonth').hidden = tv !== 'month'; $('trackerRangeBox').hidden = !rg; $('trackerWeek').hidden = true; $('trackerPerDate').hidden = true; $('trackerWeekLbl').hidden = !rg;
@@ -7543,6 +7601,7 @@ function downloadTracker() {
                       : x.kind === 'upcoming' ? 'U'
                       : x.kind === 'off' ? 'OFF'
                       : x.code + (x.estimated ? '*' : '');
+  const cellTextH = x => cellText(x) + (x.half ? '½' : '');
   const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
   const rows = [[
@@ -7556,8 +7615,8 @@ function downloadTracker() {
     const base = findAgent(r.Name) || r;
     const info = days.map(d => { const a = attendanceFor(base, d, today, idx, TRACKER_LATE_LEEWAY_MIN); return sup === ALL || supAt(r.Name, d, base.Supervisor) === sup ? a : { ...a, kind: 'off', exp: 0, worked: 0 }; }), c = trackerSummary(info);
     infos.push(info);
-    rows.push([r.Name, r.Supervisor, trackerShiftInfo(info).text, c.expected, c.present, c.partial, c.absent, c.leave,
-               trackerPct(c), c.hoursWorked.toFixed(1), c.hoursExp.toFixed(1), ...info.map(cellText)]);
+    rows.push([r.Name, r.Supervisor, trackerShiftInfo(info).text, c.expected, c.present, c.partial, c.absent, c.leave + (c.halfLeave ? ' (+' + c.halfLeave + ' half)' : ''),
+               trackerPct(c), c.hoursWorked.toFixed(1), c.hoursExp.toFixed(1), ...info.map(cellTextH)]);
   });
   if (infos.length) {
     const c = trackerTeamTotal(infos).c;
@@ -7654,7 +7713,7 @@ function wireSs() {
 /* Calls / tickets / FCR for the headline cards come from the same data the agent summary uses; cached because it spans every month */
 const ssSumCache = { key: '', D: null };
 function ssSummaryData() {
-  const key = [estData.length, qaList.length, metricRows.length, mcsRows.length, ptoList.length, calledOffList.length, attTimeList.length, ymd(estNow())].join('|');
+  const key = [estData.length, qaList.length, metricRows.length, mcsRows.length, ptoAllList.length, calledOffList.length, attTimeList.length, ymd(estNow())].join('|');
   if (ssSumCache.key !== key || !ssSumCache.D) { ssSumCache.D = summaryData(); ssSumCache.key = key; }
   return ssSumCache.D;
 }
@@ -7687,7 +7746,7 @@ const lvCache = { key: '', map: new Map() };
 let lvInit = false;
 let lvAttIdx = { k: '', idx: null };
 function lvIdx() {   // same attendance index the Attendance tracker uses (Attendance form + Late / early time form)
-  const k = [ptoList.length, calledOffList.length, attTimeList.length].join('|');
+  const k = [ptoAllList.length, calledOffList.length, attTimeList.length].join('|');
   if (lvAttIdx.k !== k) lvAttIdx = { k, idx: { pto: indexRecords(ptoList), att: indexAttendance(calledOffList, attTimeList) } };
   return lvAttIdx.idx;
 }
@@ -7695,7 +7754,7 @@ function lvDay(date, rows, idxCo, idxPto, ck, withLate = false, supF = ALL) {
   const todayStr = ymd(estNow());
   if (date > todayStr) return { date, co: [], vl: [], late: [], le: [], sched: 0, sb: {}, cb: {}, vb: {}, lb: {}, eb: {} };   // only today and earlier days are counted (not cached, so it counts once the day arrives)
   const mk = ck + '|' + date + (withLate ? '|L' : '');
-  const dk = [estData.length, ptoList.length, calledOffList.length, attTimeList.length, loliInfo.lastDate || '', [...rosterHist.values()].reduce((n, l) => n + l.length, 0)].join('|');
+  const dk = [estData.length, ptoAllList.length, calledOffList.length, attTimeList.length, loliInfo.lastDate || '', [...rosterHist.values()].reduce((n, l) => n + l.length, 0)].join('|');
   if (lvCache.dk !== dk) { lvCache.dk = dk; lvCache.map.clear(); }
   if (lvCache.map.has(mk)) return lvCache.map.get(mk);
   const co = [], vl = [], late = [], le = [], sb = {}, cb = {}, vb = {}, lb = {}, eb = {}; let sched = 0;
@@ -7707,7 +7766,7 @@ function lvDay(date, rows, idxCo, idxPto, ck, withLate = false, supF = ALL) {
     sched++;
     sb[sp] = (sb[sp] || 0) + 1;
     const key = normName(r.Name) + '|' + date, p = idxPto.get(key);
-    if (p) { if (matchType(PTO_TYPES, p.Reason, { ...PTO_OTHER, label: p.Reason || 'Leave' }).code === 'VL') { vl.push(r.Name); vb[sp] = (vb[sp] || 0) + 1; } return; }
+    if (p) { if (matchType(PTO_TYPES, p.Reason, { ...PTO_OTHER, label: p.Reason || 'Leave' }).code === 'VL') { vl.push(r.Name); vb[sp] = (vb[sp] || 0) + 1; } if (!halfSideOf(p)) return; }
     const c = idxCo.get(key);
     if (c && matchType(ATT_TYPES, c.Reason, ATT_OTHER).code === 'CO') { co.push(r.Name); cb[sp] = (cb[sp] || 0) + 1; return; }
     if (!withLate) return;
@@ -7785,7 +7844,7 @@ function buildLeaveTrend() {
   }
   if (pre) { if (!$('lvPerDate').value) $('lvPerDate').value = ymd(now); const R = perRange(rawMode, $('lvPerDate').value); $('lvFrom').value = R.from; $('lvTo').value = R.to; }
   const yrs = new Set([cy]);
-  [...ptoList, ...calledOffList].forEach(x => { const y = +normalizeDate(x['EST Date']).slice(0, 4); if (y > 2000 && y < 2100) yrs.add(y); });
+  [...ptoAllList, ...calledOffList].forEach(x => { const y = +normalizeDate(x['EST Date']).slice(0, 4); if (y > 2000 && y < 2100) yrs.add(y); });
   const ys = $('lvYear'), prevY = ys.value;
   ys.innerHTML = [...yrs].sort((a, b) => b - a).map(y => `<option>${y}</option>`).join('');
   ys.value = [...ys.options].some(o => o.value === prevY) ? prevY : String(cy);
@@ -7797,7 +7856,7 @@ function buildLeaveTrend() {
 
   const sup = $('lvSupervisor').value, q = up($('lvSearch').value);
   const rows = estData.filter(r => !q || up(r.Name).includes(q));          // the supervisor filter is applied per day inside lvDay
-  const idxCo = indexRecords(calledOffList), idxPto = indexRecords(ptoList);
+  const idxCo = indexRecords(calledOffList), idxPto = indexRecords(ptoAllList);
   const ck = sup + '|' + q;
   const dim = (y, m) => new Date(y, m, 0).getDate();
   const today = ymd(now), shortD = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -8069,7 +8128,7 @@ function ssOpenAgent(name) {
     <div class="ag-sec">Scores</div><div class="ag-tiles">${tiles}</div>
     <div class="ag-sec">Coaching focus</div><ul class="ag-focus">${focus}</ul>
     <div class="ag-sec">Attendance this month</div><div class="ag-cal">${cal}</div>
-    <div class="ag-count">${c.expected} shifts expected · ✓ ${c.present} · ◐ ${c.partial} · ✕ ${c.absent} · 🌴 ${c.leave}. Hover a day for the log-in / log-out times.</div>
+    <div class="ag-count">${c.expected} shifts expected · ✓ ${c.present} · ◐ ${c.partial} · ✕ ${c.absent} · 🌴 ${c.leave}${halfTxt(c)}. Hover a day for the log-in / log-out times.</div>
     <div class="ag-actions"><button type="button" class="ag-btn primary" onclick="agOpenSummary()">Open full Agent Summary →</button>
       <button type="button" class="ag-btn" onclick="agCopy()">📋 Copy summary</button></div>`;
   $('agDrawerBg').hidden = false; $('agDrawer').hidden = false;
@@ -8380,7 +8439,7 @@ function ssFullMcs(yms, sup, q) {
     return `<tr class="${supClass(s2)}" style="${supStyle(s2)}">` + mcsCols.map(i => {
       if (i === I.agent && r._n && r._n < labels.length) return `<td>${esc(r[i])} <small class="mo" title="Totals / averages cover only the months this agent has data">(${r._n}/${labels.length} mo)</small></td>`;
       const b = i === I.sup ? '' : mcsBand(mcsHeads[i], r[i], r._n);
-      return `<td${b ? ` class="kc-${b}"` : ''}>${esc(i === I.sup ? s2 : r[i]) || '—'}</td>`;
+      return `<td${b ? ` class="kc-${b}"` : ''}>${esc(i === I.sup ? s2 : naDash(r[i])) || '—'}</td>`;
     }).join('') + '</tr>';
   }).join('') : `<tr><td colspan="${mcsCols.length || 1}">No agents found</td></tr>`;
   ssMeta('ssMcsMeta', [['👤 Agents', rows.length]]);
@@ -8542,7 +8601,7 @@ function buildScoreSummary() {
   ssBuildFullTables(selYms, sup, q);
 
   /* Monthly trend: every month of the picked year so far (supervisor filter applies; cached because it covers many months) */
-  const ckey = [estData.length, qaList.length, metricRows.length, loliInfo.rows, ptoList.length, calledOffList.length, attTimeList.length].join('|');
+  const ckey = [estData.length, qaList.length, metricRows.length, loliInfo.rows, ptoAllList.length, calledOffList.length, attTimeList.length].join('|');
   if (ssTrendCache.key !== ckey) { ssTrendCache.key = ckey; ssTrendCache.map.clear(); }
   const lastMo = y === estNow().getFullYear() ? estNow().getMonth() + 1 : 12, pts = [];
   for (let mo = 1; mo <= lastMo; mo++) {
