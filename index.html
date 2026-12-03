@@ -2099,6 +2099,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     <input type="text" id="mcsSearch" placeholder="🔍 Search Agent..." onkeyup="buildMcs()">
     <button class="blue" onclick="refreshAttendanceData(true)">↻ Refresh</button>
     <button type="button" class="present-btn" onclick="togglePresent('mcsTab')" title="Full screen with larger text for the meeting (Esc to exit)">⛶ Full screen</button>
+    <button type="button" class="blue" onclick="downloadMcs()" title="Download the table as it is shown (months, supervisor and agents picked) as a CSV file that opens in Excel">⬇ Download CSV</button>
   </div>
   <div class="daily-summary">
     <div class="summary-box">👤 Agents: <span id="mcsCount">0</span></div>
@@ -5628,6 +5629,7 @@ const loadMcs = () => guard('mcs', "Couldn't load the Overall Metric Scorecard t
 });
 
 let mcsSel = new Set(), mcsSelInit = false;
+let mcsExport = null;          // what the Overall Metric Scorecard table shows right now: { months, head, rows } - used by the Download CSV button
 
 function renderMcsMonthPicker(months) {
   const allOn = months.length > 1 && months.every(m => mcsSel.has(m));
@@ -5705,6 +5707,7 @@ function buildMcs() {
     table.tHead.innerHTML = '';
     table.tBodies[0].innerHTML = '<tr><td>No overall metric scorecard data loaded</td></tr>';
     $('mcsCount').textContent = 0;
+    mcsExport = null;
     return;
   }
 
@@ -5731,6 +5734,10 @@ function buildMcs() {
 
   const rows = (view === 'agent' ? picked : inMonth).filter(r => (sup === ALL || supOf(r) === sup) && (!ags.size || ags.has(normName(r[I.agent]))) && (!q || up(r[I.agent]).includes(q)));
 
+  /* For the Download CSV button: the same rows as the table (one line per agent and month, plus a Total line per agent when several months are ticked) */
+  const exCols = mcsCols.filter(i => i !== I.agent && i !== I.sup);
+  const exLine = (r, month) => [r[I.agent], month, supOf(r), ...exCols.map(i => r[i])];
+  mcsExport = { months: [...mcsSel], head: ['Agent Name', 'Month', 'Supervisor', ...exCols.map(i => mcsHeads[i])], rows: [] };
   table.classList.toggle('nosort', view === 'agent');
   if (view === 'agent') {
     /* One block per agent: a heading, one row per ticked month, then a Total row (sum / average rules above) */
@@ -5749,6 +5756,10 @@ function buildMcs() {
       return row(mcsAggregate(list)[0], `<span class="caret"></span>${esc(list[0][I.agent])}`, `grp-head mcs-agent sup-row${open ? ' open' : ''}`, false) +
         list.map(r => row(r, esc(r[I.month] || '—'), 'mcs-month' + moClass(r[I.month]), !open)).join('');
     }).join('') : `<tr><td colspan="${mcsCols.length || 1}">No agents found</td></tr>`;
+    groups.forEach(list => {
+      list.forEach(r => mcsExport.rows.push(exLine(r, r[I.month] || '')));
+      if (list.length > 1) mcsExport.rows.push(exLine(mcsAggregate(list)[0], 'Total'));
+    });
     $('mcsCount').textContent = groups.length;
     return;
   }
@@ -5775,7 +5786,19 @@ function buildMcs() {
         return `<td${b ? ` class="kc-${b}"` : ''}>${esc(i === I.sup ? sc : r[i]) || '—'}</td>`;
       }).join('') + '</tr>';
   }).join('') : `<tr><td colspan="${mcsCols.length || 1}">No agents found</td></tr>`;
+  rows.forEach(r => mcsExport.rows.push(exLine(r, r[I.month] || [...mcsSel].join(' / '))));
   $('mcsCount').textContent = rows.length;
+}
+function downloadMcs() {
+  if (!mcsExport || !mcsExport.rows.length) return toast('Nothing to download yet');
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = [mcsExport.head, ...mcsExport.rows].map(r => r.map(q).join(',')).join('\r\n');
+  const tag = mcsExport.months.map(m => String(m).replace(/[^A-Za-z0-9]+/g, '-')).join('_');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'Overall_Metric_Scorecard' + (tag ? '_' + tag : '') + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 /* =====================================================================
