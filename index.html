@@ -6087,6 +6087,7 @@ function lbprrRows() {
     if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     const o = { name, date, sup: supAt(name, date, supMap.get(normName(name)) || ''), hours: hours.get(normName(name) + '|' + date) || '' };
     LBPRR_COLS.forEach(([k]) => o[k] = c[k] >= 0 ? clean(r[c[k]]) : '');
+    if (curTeam !== 'All' && (teamIdx.get(normName(name)) || 'Phone') !== curTeam) return;      // follows the Phone / Chat switch (team from the roster, else Phone)
     out.push(o);
   });
   return out.sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
