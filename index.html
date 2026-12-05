@@ -112,6 +112,7 @@ a.tab-btn{display:inline-block;padding:8px 12px;border-radius:8px;text-decoratio
 #workingList,#breakList,#lunchList,#ptoList,#calledOffList{max-height:none;overflow:visible;height:auto}
 #workingList{border-left:3px solid var(--green);padding-top:6px}
 #workingList li{padding:4px 3px;font-size:14px;line-height:1.35}
+.ot-badge{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:#7c3aed;color:#fff;font-size:10px;font-weight:700;line-height:16px;vertical-align:middle}
 #workingList li.break{background:#fff3cd;color:#b26a00;border-left:0;padding-left:3px}
 #workingList li.lunch{background:#f8d7da;color:#a71d2a;border-left:0;padding-left:3px}
 #breakList li,#lunchList li{padding:4px 3px;font-size:14px;line-height:1.35}
@@ -276,6 +277,9 @@ html[data-theme=dark] #agSumQa tr.qa-audit td:first-child{color:#aab4c4}
 .cal-ut div{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
 .cal-ut span{opacity:.85}
 .cal-ut b.ut-red{background:#fecaca;color:#7f1d1d;border-radius:3px;padding:0 3px}
+.cal-ot{display:flex;flex-direction:column;gap:1px;margin-top:3px;padding:3px 5px;border-radius:5px;background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.35);font-size:10.5px}
+.cal-ot div{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.cal-ot small{font-size:10px;opacity:.9;white-space:normal}
 html[data-theme=dark] .cal-ut b.ut-red{background:#7f1d1d;color:#fecaca}
 .view-more{margin:16px 0 8px;font-size:13px;color:var(--muted)}
 .view-more>summary{cursor:pointer;font-weight:600;color:var(--navy);user-select:none;width:fit-content}
@@ -1440,6 +1444,13 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     </div>
     <div class="panel"><h3>📋 Leave</h3><div id="ptoList"></div></div>
     <div class="panel"><h3>🚫 Absenteeism</h3><div id="calledOffList"></div></div>
+    <div class="panel" id="otPanel" style="display:none">
+      <h3>⏱ Overtime</h3>
+      <ul id="otList"></ul>
+      <hr>
+      <h4>⏩ Upcoming Overtime (next 2 hours)</h4>
+      <ul id="otSoonList"></ul>
+    </div>
   </div>
 
   <div class="panel shift-panel">
@@ -2220,6 +2231,9 @@ const LOLI_GID = '344855827';
    Paste the number after "gid=" from the LBPRR tab's address bar here (most reliable). Empty = find the tab by its name. */
 const LBPRR_GID = '';
 const LBPRR_URL = LBPRR_GID ? sheetUrl(LBPRR_GID) : `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Unavailable')}`;
+const OT_GID = '';      // optional: gid of the "Overtime" tab (leave empty to find it by the tab name)
+const OT_URL = OT_GID ? sheetUrl(OT_GID) : `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Overtime')}`;
+let otRaw = [], otError = '';
 let lbprrRaw = [], loliRaw = [], lbprrError = '';
 /* Log-in / log-out dispute form: paste the Google Form's "embedded" link (…/viewform?embedded=true) and the gid of the
    form's response tab here (see the setup steps shown on the Dispute form page). Empty = feature stays off. */
@@ -2644,6 +2658,7 @@ async function loadAttendance() {
     loliRaw = loliRows;
     lbprrError = '';
     lbprrRaw = convertRawUnavail(await fetchCSV(LBPRR_URL, { raw: true }).catch(e => { lbprrError = e.message; return []; }));
+    otRaw = await fetchCSV(OT_URL, { raw: true }).catch(e => { otError = e.message; return []; });
     loadErrors.loli = loliInfo.error ? `Couldn't load the "LOLI Actual" tab (${loliInfo.error}) - check the tab name and sharing`
                     : !loliInfo.rows ? 'The "LOLI Actual" tab was read but no log-in rows were found (' + loliInfo.sample + ') - the tab name may not be matching; set LOLI_GID in the code' : '';
     loadErrors.attendance = '';
@@ -2715,8 +2730,10 @@ function collapseSchedVersions(rows) {
   const today = ymd(estNow()), by = new Map(), out = [], gen = [];
   const add = (s, n) => { const dt = parseYMD(s); dt.setDate(dt.getDate() + n); return ymd(dt); };
   rows.forEach(r => { const k = normName(r.Name); if (!by.has(k)) by.set(k, []); by.get(k).push(r); });
-  by.forEach(list => {
-    if (list.length < 2 || new Set(list.map(r => r.StartDate || '')).size < 2) { out.push(...list); return; }
+  by.forEach(all => {
+    const last = new Map(); all.forEach(r => last.set(r.StartDate || '', r));      // rows with the same Start Date (or none): the one lower in the sheet is the newer, only it is used
+    const list = [...last.values()];
+    if (list.length < 2) { out.push(list[0]); return; }
     const vers = list.map((r, i) => ({ r, i })).sort((a, b) => (a.r.StartDate || '').localeCompare(b.r.StartDate || '') || a.i - b.i).map(x => x.r);
     const pick = d => { let v = null; vers.forEach(x => { if (!x.StartDate || x.StartDate <= d) v = x; }); return v || vers[0]; };
     const base = pick(today), starts = vers.map(x => x.StartDate).filter(Boolean);
@@ -3752,6 +3769,94 @@ function bySup(items, render) {
     g[s].map(render).join('')).join('');
 }
 
+/* =====================================================================
+   OVERTIME  ("Overtime" tab: Agent Name | Shift Date | OT Start | OT End | OT Hours | Type)
+   Shift Date = the day the shift STARTED. Times are EST. One row per overtime.
+   ===================================================================== */
+const otSecs = v => {
+  const s = utSecs(v); if (s != null) return s;
+  const t = clean(v); return /^\d+(\.\d+)?$/.test(t) ? Math.round(parseFloat(t) * 3600) : null;      // "2:00:00" or a plain number of hours
+};
+function otRows() {
+  const rows = otRaw;
+  const h = rows.findIndex(r => r.some(x => /agent/i.test(clean(x))) && r.some(x => /date/i.test(clean(x)))
+                              && r.some(x => /\bot\b|overtime/i.test(clean(x))));
+  if (h < 0) return [];
+  const f = re => rows[h].findIndex(x => re.test(clean(x)));
+  const c = { name: f(/agent/i), date: f(/date/i), start: f(/\bstart\b/i), end: f(/\bend\b/i), hrs: f(/hour|duration/i), type: f(/\btype\b/i) };
+  const out = [];
+  rows.slice(h + 1).forEach(r => {
+    const name = clean(r[c.name]), date = parseLoliDate(r[c.date]);
+    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    if (curTeam !== 'All' && (teamIdx.get(normName(name)) || 'Phone') !== curTeam) return;
+    const s = c.start >= 0 ? parseLoliClock(r[c.start]) : null, e = c.end >= 0 ? parseLoliClock(r[c.end]) : null;
+    let secs = c.hrs >= 0 ? otSecs(r[c.hrs]) : null;
+    if (secs == null && s != null && e != null) secs = ((e - s + 1440) % 1440) * 60;
+    if (!secs) return;
+    out.push({ name, date, start: s, secs, type: c.type >= 0 ? clean(r[c.type]) : '' });
+  });
+  return out.sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+}
+const otDayNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
+/* Absolute window of one overtime row. After an OVERNIGHT shift ended (e.g. 7:00 AM) the overtime falls on the next calendar day. */
+function otWindow(o) {
+  if (o.start == null) return null;
+  const r0 = estData.find(x => normName(x.Name) === normName(o.name));
+  let off = 0;
+  if (r0) {
+    const p = parseShift(shiftFor(rowFor(r0, o.date), o.date));
+    if (p && p[1] < p[0] && o.start < (p[0] + p[1]) / 2) off = 1;
+  }
+  const startAbs = (otDayNum(o.date) + off) * 1440 + o.start;
+  return { off, startAbs, endAbs: startAbs + Math.round(o.secs / 60) };
+}
+const otMapBuild = () => {
+  const m = new Map();
+  otRows().forEach(x => { const k = normName(x.name) + '|' + x.date; const e = m.get(k) || { secs: 0, rows: [] }; e.secs += x.secs; e.rows.push(x); m.set(k, e); });
+  return m;
+};
+/* Monthly view: overtime box inside a day */
+function otCalHtml(map, name, date, ph) {
+  const o = map.get(normName(name) + '|' + date);
+  if (!o) return '';
+  const lines = o.rows.map(x => {
+    const w = otWindow(x), dur = Math.round(x.secs / 60);
+    const rng = w ? (ph ? phRange(addDays(x.date, w.off), x.start, dur) + ' PH' : formatTimeRange(toHHMM(x.start), dur) + ' EST') : '';
+    return rng || x.type ? `<small>${esc([rng, x.type].filter(Boolean).join(' · '))}</small>` : '';
+  }).join('');
+  return `<div class="cal-ot"><div><span>⏱ Overtime</span><b>${fmtHrs(o.secs / 3600)}</b></div>${lines}</div>`;
+}
+/* Agents whose overtime is running at the selected time */
+function otActiveNow(date, mins) {
+  const nowAbs = otDayNum(date) * 1440 + mins, out = [];
+  otRows().forEach(o => { const w = otWindow(o); if (w && w.startAbs <= nowAbs && nowAbs < w.endAbs) out.push(o); });
+  return out;
+}
+/* Dashboard: who is on overtime at the selected time, and who starts within 2 hours */
+function renderOvertimeNow(date, mins, supFilter) {
+  const panel = $('otPanel'); if (!panel) return;
+  const all = otRows();
+  panel.style.display = all.length ? '' : 'none';        // hidden until the "Overtime" tab has rows
+  if (!all.length) return;
+  const nowAbs = otDayNum(date) * 1440 + mins;
+  const on = [], soon = [];
+  all.forEach(o => {
+    const w = otWindow(o); if (!w) return;
+    const r0 = estData.find(x => normName(x.Name) === normName(o.name));
+    const sup = r0 ? (r0.Supervisor || '') : '';
+    if (supFilter !== ALL && sup !== supFilter) return;
+    const dur = Math.round(o.secs / 60);
+    const item = { name: o.name, sup, type: o.type, hrs: fmtHrs(o.secs / 3600), start: w.startAbs,
+                   time: formatTimeRange(toHHMM(o.start), dur), ph: phRange(addDays(o.date, w.off), o.start, dur) };
+    if (w.startAbs <= nowAbs && nowAbs < w.endAbs) on.push(item);
+    else if (w.startAbs > nowAbs && w.startAbs <= nowAbs + 120) soon.push(item);
+  });
+  const li = x => `<li><strong>${esc(x.name)}</strong> <small>· ${esc([x.type, x.hrs + ' hrs'].filter(Boolean).join(' · '))}</small><br><small>${x.time} EST</small>${phLine(x.ph)}</li>`;
+  on.sort((a, b) => a.name.localeCompare(b.name)); soon.sort((a, b) => a.start - b.start || a.name.localeCompare(b.name));
+  $('otList').innerHTML = on.length ? on.map(li).join('') : emptyItem('#7c3aed', '⏱ No one on overtime');
+  $('otSoonList').innerHTML = soon.length ? soon.map(li).join('') : emptyItem('#7c3aed', '⏱ No upcoming overtime');
+}
+
 function runLookup() {
   const date = $('selectedDate').value;
   if (!date) return;
@@ -3805,24 +3910,37 @@ function runLookup() {
     if (st === 'Lunch') l.push({ name: r.Name, sup: r.Supervisor, time: formatTimeRange(r['Lunch'], 60), ph: phRange(date, tm(r['Lunch']), 60) });
   });
 
+  /* Agents on overtime right now count as Working, with an OT badge in the list (OT is only shown here, nothing else changes) */
+  let otN = 0;
+  otActiveNow(date, mins).forEach(o => {
+    const k = normName(o.name), r0 = estData.find(x => normName(x.Name) === k), sup = r0 ? (r0.Supervisor || '') : '';
+    if (supFilter !== ALL && sup !== supFilter) return;
+    const ex = w.find(x => normName(x.name) === k);
+    if (ex) { if (!ex.ot) { ex.ot = true; otN++; } return; }
+    if (pto.some(x => normName(x.name) === k) || calledOff.some(x => normName(x.name) === k)) return;
+    w.push({ name: r0 ? r0.Name : o.name, sup, type: 'working', ot: true }); otN++;
+  });
+
   const total = w.length + pto.length + calledOff.length;
   const pct = n => (total ? ((n / total) * 100).toFixed(1) : 0) + '% of team';
   [['workingCount', 'staffingPercent', w.length], ['breakCount', 'breakPercent', b.length],
    ['lunchCount', 'lunchPercent', l.length], ['ptoCount', 'ptoPercent', pto.length],
    ['calledOffCount', 'attendancePercent', calledOff.length]]
     .forEach(([countId, pctId, n]) => { $(countId).textContent = n; $(pctId).textContent = pct(n); });
+  if (otN) $('staffingPercent').textContent += ` · ⏱ ${otN} on OT`;
 
   const order = { working: 1, break: 2, lunch: 3 };
   w.sort((x, y) => order[x.type] - order[y.type] || x.name.localeCompare(y.name));
   currentWorkingAgents = w.map(x => up(x.name));
 
-  $('workingList').innerHTML = bySup(w, x => `<li class="${x.type}">${esc(x.name)}</li>`);
+  $('workingList').innerHTML = bySup(w, x => `<li class="${x.type}">${esc(x.name)}${x.ot ? ' <span class="ot-badge" title="On overtime">OT</span>' : ''}</li>`);
   $('breakList').innerHTML = b.length ? b.map(x => nameTimeItem('break', x)).join('') : emptyItem('#ff9800', '☕ No ongoing breaks');
   $('lunchList').innerHTML = l.length ? l.map(x => nameTimeItem('lunch', x)).join('') : emptyItem('#dc3545', '🍽️ No ongoing lunches');
   $('upcomingBreakList').innerHTML = upBreaks.length ? upBreaks.map(x => nameTimeItem('', x)).join('') : emptyItem('#ff9800', '☕ No upcoming breaks');
   $('upcomingLunchList').innerHTML = upLunches.length ? upLunches.map(x => nameTimeItem('', x)).join('') : emptyItem('#dc3545', '🍽️ No upcoming lunches');
   $('ptoList').innerHTML = groupedBlocks(pto, PTO_TYPES, { ...PTO_OTHER, label: 'Leave' }, true);
   $('calledOffList').innerHTML = groupedBlocks(calledOff, ATT_TYPES, ATT_OTHER, true);
+  renderOvertimeNow(date, mins, supFilter);
 
   const dip = buildShiftChanges(date, mins, supFilter);
   const target = supFilter === ALL ? targetFor(time) : 0;
@@ -4482,6 +4600,7 @@ function utCalHtml(map, name, date) {
 }
 function rosterCalendarHtml({ r, cells, est }, today, ph) {
   const utMap = new Map(lbprrRows().map(x => [normName(x.name) + '|' + x.date, x]));
+  const otMap = otMapBuild();
   const lead = (parseYMD(cells[0].date).getDay() + 6) % 7;
   const dows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="cal-dow">${d}</div>`).join('');
   let chg = 0;
@@ -4499,7 +4618,7 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
       ${d.missed ? `<div class="cal-note">${esc(missedText(d))}</div>` : ''}
       ${calActualHtml(a, c, ph)}
       ${d.loggedHrs != null ? `<div class="cal-note">⏱ ${fmtHrs(d.loggedHrs)} hrs logged${d.gapMin ? ` · ${fmtHrs(d.gapMin / 60)} logged out` : ''}</div>` : ''}${a.shortDisputed ? '<div class="cal-note">✅ Lost hours dispute approved</div>' : ''}${a.otCovered ? `<div class="cal-note">➕ Extra time after the shift covered ${a.otCovered} min</div>` : ''}${dayPctHtml(a)}
-      ${utCalHtml(utMap, r.Name, c.estDate || c.date)}
+      ${utCalHtml(utMap, r.Name, c.estDate || c.date)}${otCalHtml(otMap, r.Name, c.estDate || c.date, ph)}
       ${c.shiftChg ? `<div class="cal-note">Was ${isOff(c.base) ? 'OFF' : convertShiftRange(c.base)}</div>` : ''}
       ${c.supChg ? `<div class="cal-note">Supervisor: ${esc(c.sup)}</div>` : ''}
       ${c.note ? `<div class="cal-note">📝 ${esc(c.note)}</div>` : ''}
@@ -4508,6 +4627,7 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
   const sm = trackerSummary(est), nowD = ymd(estNow());
   /* Month totals for the card: restroom time from the LBPRR sheet, lost hours = Short hours time only */
   const restHrs = cells.reduce((t, c) => { const o = utMap.get(normName(r.Name) + '|' + (c.estDate || c.date)); const s = o ? utSecs(o.rest) : null; return t + (s || 0); }, 0) / 3600;
+  const otTotal = cells.reduce((t, c) => t + (otMap.get(normName(r.Name) + '|' + (c.estDate || c.date))?.secs || 0), 0);
   const lostHrs = est.reduce((t, x) => t + (x.gapMin || 0), 0) / 60;   // Short hours only: time logged out during the shift (late / left early / Called off / NCNS are not counted)
   const tile = (label, v, dur, cls) => {
     const s = tm(v); if (s == null) return '';
@@ -4519,7 +4639,7 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
     <div><div class="as-pct" style="color:${sm.pct == null ? 'inherit' : sm.pct >= 95 ? '#16a34a' : sm.pct >= 91 ? '#d97706' : '#dc2626'}">${trackerPct(sm)}</div><div class="as-lbl">Attendance this month${ph ? ' (EST days)' : ''}</div>
       <div class="as-sub">${sm.hoursWorked.toFixed(1)} / ${sm.hoursExp.toFixed(1)} hrs · ✔ ${sm.present} · ◐ ${sm.partial} · ✖ ${sm.absent} · 🌴 ${sm.leave}${halfTxt(sm)}${chg ? ' · 🔁 ' + chg + ' changed' : ''}</div>
       <div class="as-sub">🚻 Total restroom: <b>${fmtHMS(restHrs)}</b></div>
-      <div class="as-sub">⏳ Lost Hours: <b>${fmtHMS(lostHrs)}</b></div></div>
+      <div class="as-sub">⏳ Lost Hours: <b>${fmtHMS(lostHrs)}</b></div>${otTotal > 0 ? `<div class="as-sub">⏱ Overtime: <b>${fmtHrs(otTotal / 3600)}</b></div>` : ''}</div>
     <div class="as-brk">${tile('Break 1', r['Break 1'], 15, '')}${tile('Lunch', r['Lunch'], 60, 'lunch')}${tile('Break 2', r['Break 2'], 15, '')}${tile('Break 3', r['Break 3'], 15, '')}${isLact(r.Name) ? tile('Lactation Break 1', r['Lactation 1'], LACTATION_MIN, '') + tile('Lactation Break 2', r['Lactation 2'], LACTATION_MIN, '') : ''}</div>
   </div>`;
   return `${head}<div class="panel"><div class="cal">${dows}${'<div></div>'.repeat(lead)}${days}</div></div>`;
