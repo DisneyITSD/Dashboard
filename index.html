@@ -112,6 +112,9 @@ a.tab-btn{display:inline-block;padding:8px 12px;border-radius:8px;text-decoratio
 #workingList,#breakList,#lunchList,#ptoList,#calledOffList{max-height:none;overflow:visible;height:auto}
 #workingList{border-left:3px solid var(--green);padding-top:6px}
 #workingList li{padding:4px 3px;font-size:14px;line-height:1.35}
+.cal-tx{display:flex;flex-direction:column;gap:1px;margin-top:3px;padding:3px 5px;border-radius:5px;background:rgba(13,110,253,.12);border:1px solid rgba(13,110,253,.35);font-size:10.5px}
+.cal-tx small{font-size:10px;opacity:.9;white-space:normal}
+.tx-badge{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:#0d6efd;color:#fff;font-size:10px;font-weight:700;line-height:16px;vertical-align:middle}
 .ot-badge{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:#7c3aed;color:#fff;font-size:10px;font-weight:700;line-height:16px;vertical-align:middle}
 #workingList li.break{background:#fff3cd;color:#b26a00;border-left:0;padding-left:3px}
 #workingList li.lunch{background:#f8d7da;color:#a71d2a;border-left:0;padding-left:3px}
@@ -1451,6 +1454,13 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
       <h4>⏩ Upcoming Overtime (next 2 hours)</h4>
       <ul id="otSoonList"></ul>
     </div>
+    <div class="panel" id="txPanel" style="display:none">
+      <h3>🔁 Transfers</h3>
+      <ul id="txList"></ul>
+      <hr>
+      <h4>⏩ Upcoming Transfers (next 2 hours)</h4>
+      <ul id="txSoonList"></ul>
+    </div>
   </div>
 
   <div class="panel shift-panel">
@@ -2234,6 +2244,9 @@ const LBPRR_URL = LBPRR_GID ? sheetUrl(LBPRR_GID) : `https://docs.google.com/spr
 const OT_GID = '';      // optional: gid of the "Overtime" tab (leave empty to find it by the tab name)
 const OT_URL = OT_GID ? sheetUrl(OT_GID) : `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Overtime')}`;
 let otRaw = [], otError = '';
+const TX_GID = '1304890786';      // optional: gid of the "Transfers" tab (leave empty to find it by the tab name)
+const TX_URL = TX_GID ? sheetUrl(TX_GID) : `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Transfers')}`;
+let txRaw = [];
 let lbprrRaw = [], loliRaw = [], lbprrError = '';
 /* Log-in / log-out dispute form: paste the Google Form's "embedded" link (…/viewform?embedded=true) and the gid of the
    form's response tab here (see the setup steps shown on the Dispute form page). Empty = feature stays off. */
@@ -2659,6 +2672,7 @@ async function loadAttendance() {
     lbprrError = '';
     lbprrRaw = convertRawUnavail(await fetchCSV(LBPRR_URL, { raw: true }).catch(e => { lbprrError = e.message; return []; }));
     otRaw = await fetchCSV(OT_URL, { raw: true }).catch(e => { otError = e.message; return []; });
+    txRaw = await fetchCSV(TX_URL, { raw: true }).catch(() => []);
     loadErrors.loli = loliInfo.error ? `Couldn't load the "LOLI Actual" tab (${loliInfo.error}) - check the tab name and sharing`
                     : !loliInfo.rows ? 'The "LOLI Actual" tab was read but no log-in rows were found (' + loliInfo.sample + ') - the tab name may not be matching; set LOLI_GID in the code' : '';
     loadErrors.attendance = '';
@@ -3777,7 +3791,7 @@ const otSecs = v => {
   const s = utSecs(v); if (s != null) return s;
   const t = clean(v); return /^\d+(\.\d+)?$/.test(t) ? Math.round(parseFloat(t) * 3600) : null;      // "2:00:00" or a plain number of hours
 };
-function otRows() {
+function otRows(incTx) {
   const rows = otRaw;
   const h = rows.findIndex(r => r.some(x => /agent/i.test(clean(x))) && r.some(x => /date/i.test(clean(x)))
                               && r.some(x => /\bot\b|overtime/i.test(clean(x))));
@@ -3788,10 +3802,10 @@ function otRows() {
   rows.slice(h + 1).forEach(r => {
     const name = clean(r[c.name]), date = parseLoliDate(r[c.date]);
     if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-    if (curTeam !== 'All' && (teamIdx.get(normName(name)) || 'Phone') !== curTeam) return;
+    if (curTeam !== 'All' && (teamIdx.get(normName(name)) || 'Phone') !== curTeam && !(incTx && txAll().by.has(normName(name)))) return;   // incTx: keep transferred agents, the caller checks their team at that minute
     const s = c.start >= 0 ? parseLoliClock(r[c.start]) : null, e = c.end >= 0 ? parseLoliClock(r[c.end]) : null;
-    let secs = c.hrs >= 0 ? otSecs(r[c.hrs]) : null;
-    if (secs == null && s != null && e != null) secs = ((e - s + 1440) % 1440) * 60;
+    let secs = s != null && e != null && s !== e ? ((e - s + 1440) % 1440) * 60 : null;      // the Start - End window wins; the OT Hours cell is only used when a time is missing
+    if (secs == null && c.hrs >= 0) secs = otSecs(r[c.hrs]);
     if (!secs) return;
     out.push({ name, date, start: s, secs, type: c.type >= 0 ? clean(r[c.type]) : '' });
   });
@@ -3829,13 +3843,13 @@ function otCalHtml(map, name, date, ph) {
 /* Agents whose overtime is running at the selected time */
 function otActiveNow(date, mins) {
   const nowAbs = otDayNum(date) * 1440 + mins, out = [];
-  otRows().forEach(o => { const w = otWindow(o); if (w && w.startAbs <= nowAbs && nowAbs < w.endAbs) out.push(o); });
+  otRows(true).forEach(o => { const w = otWindow(o); if (w && w.startAbs <= nowAbs && nowAbs < w.endAbs && inTeamAt(o.name, nowAbs)) out.push(o); });
   return out;
 }
 /* Dashboard: who is on overtime at the selected time, and who starts within 2 hours */
 function renderOvertimeNow(date, mins, supFilter) {
   const panel = $('otPanel'); if (!panel) return;
-  const all = otRows();
+  const all = otRows(true);
   panel.style.display = all.length ? '' : 'none';        // hidden until the "Overtime" tab has rows
   if (!all.length) return;
   const nowAbs = otDayNum(date) * 1440 + mins;
@@ -3848,8 +3862,8 @@ function renderOvertimeNow(date, mins, supFilter) {
     const dur = Math.round(o.secs / 60);
     const item = { name: o.name, sup, type: o.type, hrs: fmtHrs(o.secs / 3600), start: w.startAbs,
                    time: formatTimeRange(toHHMM(o.start), dur), ph: phRange(addDays(o.date, w.off), o.start, dur) };
-    if (w.startAbs <= nowAbs && nowAbs < w.endAbs) on.push(item);
-    else if (w.startAbs > nowAbs && w.startAbs <= nowAbs + 120) soon.push(item);
+    if (w.startAbs <= nowAbs && nowAbs < w.endAbs) { if (inTeamAt(o.name, nowAbs)) on.push(item); }
+    else if (w.startAbs > nowAbs && w.startAbs <= nowAbs + 120 && inTeamAt(o.name, w.startAbs)) soon.push(item);
   });
   const li = x => `<li><strong>${esc(x.name)}</strong> <small>· ${esc([x.type, x.hrs + ' hrs'].filter(Boolean).join(' · '))}</small><br><small>${x.time} EST</small>${phLine(x.ph)}</li>`;
   on.sort((a, b) => a.name.localeCompare(b.name)); soon.sort((a, b) => a.start - b.start || a.name.localeCompare(b.name));
@@ -3857,7 +3871,82 @@ function renderOvertimeNow(date, mins, supFilter) {
   $('otSoonList').innerHTML = soon.length ? soon.map(li).join('') : emptyItem('#7c3aed', '⏱ No upcoming overtime');
 }
 
-function runLookup() {
+/* ===== TRANSFERS START =====
+   TEMPORARY TEAM TRANSFERS  ("Transfers" tab: Date | Name | To Team | Start | End | Note)
+   Date = the day the agent's shift started, Start / End = EST. Only the TEAM changes inside the window: the agent keeps their own
+   shift, breaks and lunch, and is counted in the To Team only while the window runs (the home team does not count them then). */
+let txCache = { raw: null, est: null, rows: [], by: new Map() };
+function txAll() {
+  if (txCache.raw === txRaw && txCache.est === RAW.est) return txCache;
+  const rows = [], by = new Map(), src = txRaw;
+  const h = src.findIndex(r => r.some(x => /name/i.test(clean(x))) && r.some(x => /date/i.test(clean(x))) && r.some(x => /to.?team/i.test(clean(x))));
+  if (h >= 0) {
+    const f = re => src[h].findIndex(x => re.test(clean(x)));
+    const c = { name: f(/name/i), date: f(/date/i), to: f(/to.?team/i), start: f(/\bstart\b/i), end: f(/\bend\b/i), note: f(/note/i) };
+    src.slice(h + 1).forEach(r => {
+      const name = clean(r[c.name]), date = parseLoliDate(r[c.date]), to = teamOfText(r[c.to]);
+      const s = c.start >= 0 ? parseLoliClock(r[c.start]) : null, e = c.end >= 0 ? parseLoliClock(r[c.end]) : null;
+      if (!name || !to || !/^\d{4}-\d{2}-\d{2}$/.test(date) || s == null || e == null || s === e) return;
+      const home = teamIdx.get(normName(name)) || 'Phone';
+      if (home === to) return;
+      const r0 = (RAW.est || estData).find(x => normName(x.Name) === normName(name));
+      let off = 0;                                   // after an overnight shift ended (e.g. 7:00 AM) the window is on the next calendar day
+      if (r0) { const p = parseShift(shiftFor(rowFor(r0, date), date)); if (p && p[1] < p[0] && s < (p[0] + p[1]) / 2) off = 1; }
+      const dur = (e - s + 1440) % 1440, startAbs = (otDayNum(date) + off) * 1440 + s;
+      const o = { name, date, from: home, to, startTod: s, dur, sd: addDays(date, off), startAbs, endAbs: startAbs + dur, note: c.note >= 0 ? clean(r[c.note]) : '' };
+      rows.push(o);
+      const k = normName(name); if (!by.has(k)) by.set(k, []); by.get(k).push(o);
+    });
+  }
+  txCache = { raw: txRaw, est: RAW.est, rows, by };
+  return txCache;
+}
+const txDay = (date, m) => otDayNum(date) * 1440 + m;                      // absolute minute of minute m on a date
+const txAt = (name, abs) => (txAll().by.get(normName(name)) || []).find(x => x.startAbs <= abs && abs < x.endAbs) || null;
+const effTeam = (name, abs) => { const t = txAt(name, abs); return t ? t.to : (teamIdx.get(normName(name)) || 'Phone'); };
+const inTeamAt = (name, abs) => curTeam === 'All' || effTeam(name, abs) === curTeam;
+const txTouches = (date, span = 1) => { const a = otDayNum(date) * 1440; return txAll().rows.some(x => x.startAbs < a + (span + 1) * 1440 && x.endAbs > a - 1440); };
+/* While a page is being built, load BOTH teams' data (so an agent moved in from the other team has a schedule, breaks and leave records),
+   then every count keeps only the agents whose team AT THAT MINUTE is the team on screen. Only runs when a transfer touches the date. */
+let txSwap = 0;
+function withTx(date, fn, span = 1) {
+  if (txSwap || curTeam === 'All' || !txTouches(date, span)) return fn();
+  txSwap = 1; applyTeamFilter('All');
+  try { return fn(); } finally { txSwap = 0; applyTeamFilter(curTeam); }
+}
+const txEm = t => t === 'Chat' ? '💬' : '📞';
+function txCalHtml(name, date, ph) {
+  const l = (txAll().by.get(normName(name)) || []).filter(x => x.date === date);
+  return l.map(x => {
+    const rng = ph ? phRange(x.sd, x.startTod, x.dur) + ' PH' : formatTimeRange(toHHMM(x.startTod), x.dur) + ' EST';
+    return `<div class="cal-tx"><div><span>🔁 ${esc(x.from)} → ${esc(x.to)}</span></div><small>${rng}${x.note ? ' · ' + esc(x.note) : ''}</small></div>`;
+  }).join('');
+}
+function txDayHtml(name, date) {
+  return (txAll().by.get(normName(name)) || []).filter(x => x.date === date)
+    .map(x => `<br><small style="opacity:.9">🔁 → ${esc(x.to)} · ${formatTimeRange(toHHMM(x.startTod), x.dur)} EST</small>`).join('');
+}
+/* Dashboard panel: transfers running now and the ones starting within 2 hours (for the team on screen) */
+function renderTransfersNow(date, mins, supFilter) {
+  const panel = $('txPanel'); if (!panel) return;
+  const all = txAll().rows.filter(x => x.from === curTeam || x.to === curTeam);
+  panel.style.display = all.length ? '' : 'none';
+  if (!all.length) return;
+  const nowAbs = txDay(date, mins), on = [], soon = [];
+  all.forEach(x => {
+    const r0 = (RAW.est || estData).find(a => normName(a.Name) === normName(x.name));
+    if (supFilter !== ALL && (r0 ? r0.Supervisor : '') !== supFilter) return;
+    const it = { name: x.name, start: x.startAbs, label: `${txEm(x.from)} ${x.from} → ${txEm(x.to)} ${x.to}`, time: formatTimeRange(toHHMM(x.startTod), x.dur), ph: phRange(x.sd, x.startTod, x.dur), note: x.note };
+    if (x.startAbs <= nowAbs && nowAbs < x.endAbs) on.push(it); else if (x.startAbs > nowAbs && x.startAbs <= nowAbs + 120) soon.push(it);
+  });
+  const li = x => `<li><strong>${esc(x.name)}</strong> <small>· ${esc(x.label)}${x.note ? ' · ' + esc(x.note) : ''}</small><br><small>${x.time} EST</small>${phLine(x.ph)}</li>`;
+  on.sort((a, b) => a.name.localeCompare(b.name)); soon.sort((a, b) => a.start - b.start || a.name.localeCompare(b.name));
+  $('txList').innerHTML = on.length ? on.map(li).join('') : emptyItem('#0d6efd', '🔁 No transfers right now');
+  $('txSoonList').innerHTML = soon.length ? soon.map(li).join('') : emptyItem('#0d6efd', '🔁 No upcoming transfers');
+}
+/* ===== TRANSFERS END ===== */
+function runLookup() { const d = $('selectedDate').value; if (!d) return; return withTx(d, runLookupRaw); }
+function runLookupRaw() {
   const date = $('selectedDate').value;
   if (!date) return;
   const supFilter = $('supervisor').value;
@@ -3868,6 +3957,8 @@ function runLookup() {
 
   estData.forEach(r0 => {
     const r = rowFor(r0, date);
+    if (!inTeamAt(r.Name, txDay(date, mins))) return;                                  // transferred to the other team right now
+    const txIn = txAt(r.Name, txDay(date, mins)); const txFrom = txIn && txIn.to === curTeam ? txIn.from : '';
 
     /* Leave: check the PTO record dated today AND (if yesterday's shift ran
        overnight) the one dated yesterday, and use whichever is active right now.
@@ -3902,7 +3993,7 @@ function runLookup() {
     const lt = tm(r['Lunch']);
     if (lt != null && lt > mins && lt <= mins + 30) upLunches.push({ name: r.Name, sup: r.Supervisor, time: fmtAMPM(toHHMM(lt)), ph: phTime(date, lt) });
 
-    w.push({ name: r.Name, sup: r.Supervisor, type: st.toLowerCase() });
+    w.push({ name: r.Name, sup: r.Supervisor, type: st.toLowerCase(), tx: txFrom });
     if (st === 'Break') {
       const k = breakList(r).find(k => mins >= k.t && mins < k.t + k.len);
       b.push({ name: r.Name, sup: r.Supervisor, time: formatTimeRange(toHHMM(k.t), k.len), ph: phRange(date, k.t, k.len), lact: k.lact });
@@ -3918,7 +4009,8 @@ function runLookup() {
     const ex = w.find(x => normName(x.name) === k);
     if (ex) { if (!ex.ot) { ex.ot = true; otN++; } return; }
     if (pto.some(x => normName(x.name) === k) || calledOff.some(x => normName(x.name) === k)) return;
-    w.push({ name: r0 ? r0.Name : o.name, sup, type: 'working', ot: true }); otN++;
+    const ti = txAt(o.name, txDay(date, mins));
+    w.push({ name: r0 ? r0.Name : o.name, sup, type: 'working', ot: true, tx: ti && ti.to === curTeam ? ti.from : '' }); otN++;
   });
 
   const total = w.length + pto.length + calledOff.length;
@@ -3933,7 +4025,7 @@ function runLookup() {
   w.sort((x, y) => order[x.type] - order[y.type] || x.name.localeCompare(y.name));
   currentWorkingAgents = w.map(x => up(x.name));
 
-  $('workingList').innerHTML = bySup(w, x => `<li class="${x.type}">${esc(x.name)}${x.ot ? ' <span class="ot-badge" title="On overtime">OT</span>' : ''}</li>`);
+  $('workingList').innerHTML = bySup(w, x => `<li class="${x.type}">${esc(x.name)}${x.tx ? ` <span class="tx-badge" title="Temporarily transferred from ${esc(x.tx)}">🔁 ${esc(x.tx)}</span>` : ''}${x.ot ? ' <span class="ot-badge" title="On overtime">OT</span>' : ''}</li>`);
   $('breakList').innerHTML = b.length ? b.map(x => nameTimeItem('break', x)).join('') : emptyItem('#ff9800', '☕ No ongoing breaks');
   $('lunchList').innerHTML = l.length ? l.map(x => nameTimeItem('lunch', x)).join('') : emptyItem('#dc3545', '🍽️ No ongoing lunches');
   $('upcomingBreakList').innerHTML = upBreaks.length ? upBreaks.map(x => nameTimeItem('', x)).join('') : emptyItem('#ff9800', '☕ No upcoming breaks');
@@ -3941,6 +4033,7 @@ function runLookup() {
   $('ptoList').innerHTML = groupedBlocks(pto, PTO_TYPES, { ...PTO_OTHER, label: 'Leave' }, true);
   $('calledOffList').innerHTML = groupedBlocks(calledOff, ATT_TYPES, ATT_OTHER, true);
   renderOvertimeNow(date, mins, supFilter);
+  renderTransfersNow(date, mins, supFilter);
 
   const dip = buildShiftChanges(date, mins, supFilter);
   const target = supFilter === ALL ? targetFor(time) : 0;
@@ -4086,8 +4179,10 @@ function coverageGaps(r, s) {
   return { out: false, gaps: [[s.start, s.start + late], [s.end - early, s.end], ...hg] };
 }
 
-function coverageSlots(date) {
+function coverageSlots(date) { return withTx(date, () => coverageSlotsRaw(date)); }
+function coverageSlotsRaw(date) {
   const people = estData.map(r => ({
+    name: r.Name,
     shifts: shiftsAround(r, date).map(s => ({
       ...s,
       ...coverageGaps(r, s)
@@ -4099,6 +4194,7 @@ function coverageSlots(date) {
     people.forEach(p => {
       const s = p.shifts.find(x => x.start <= m && m < x.end);
       if (!s) return;
+      if (!inTeamAt(p.name, txDay(date, m))) return;
       expected++;
       if (!s.out && !s.gaps.some(([a, b]) => m >= a && m < b)) available++;
     });
@@ -4268,7 +4364,8 @@ function buildCoverageTimeline() {
 /* Phone Coverage: who is on shift (as in Daily Intervals) minus who is on break, lunch or lactation break, per 15-minute interval.
    Active on phones = on shift (after leave / called off / late / left early) minus agents on break, lunch or lactation break.
    Uses the same rules as the two pages it combines (coverageGaps for shifts, breakList + 60-min lunch for time away). */
-function phoneSlots(date, step = 15) {
+function phoneSlots(date, step = 15) { return withTx(date, () => phoneSlotsRaw(date, step)); }
+function phoneSlotsRaw(date, step = 15) {
   const people = estData.map(r => {
     const shifts = shiftsAround(r, date).map(s => ({ ...s, ...coverageGaps(r, s) }));
     const items = [];
@@ -4290,6 +4387,7 @@ function phoneSlots(date, step = 15) {
     people.forEach(p => {
       const s = p.shifts.find(x => x.start <= m && m < x.end);
       if (!s) return;
+      if (!inTeamAt(p.name, txDay(date, m))) return;
       expected++;
       if (s.out || s.gaps.some(([a, b]) => m >= a && m < b)) return;      // leave, called off, late or left early
       onShift++;
@@ -4309,7 +4407,8 @@ function phoneSlots(date, step = 15) {
 
    minus agents on break / lunch / lactation break (the types picked in the view menu). No PTO, absence or late / left-early deductions. */
 
-function phoneWeekData(monday, f) {
+function phoneWeekData(monday, f) { return withTx(ymd(monday), () => phoneWeekDataRaw(monday, f), 7); }
+function phoneWeekDataRaw(monday, f) {
 
   const days = [];
 
@@ -4343,7 +4442,7 @@ function phoneWeekData(monday, f) {
 
         const m = k * 15;
 
-        if (!shifts.some(s => s.start <= m && m < s.end)) continue;
+        if (!shifts.some(s => s.start <= m && m < s.end) || !inTeamAt(r.Name, txDay(ds, m))) continue;
 
         if (!items.some(it => it.start < m + 15 && it.end > m)) counts[k]++;
 
@@ -4533,7 +4632,7 @@ function buildScheduleView() {
 
   $('scheduleTable').tBodies[0].innerHTML = rows.map(({ r, shift, html, cat }) => `
     <tr class="${supClass(r.Supervisor)} ${cat === 'OFF' ? 'roster-off' : ''}" style="${supStyle(r.Supervisor)}">
-      <td>${esc(r.Name)}${r.Note ? ` <span title="${esc(r.Note)}" style="cursor:help">📝</span><br><small style="opacity:.8">${esc(r.Note)}</small>` : ''}</td>
+      <td>${esc(r.Name)}${txDayHtml(r.Name, date)}${r.Note ? ` <span title="${esc(r.Note)}" style="cursor:help">📝</span><br><small style="opacity:.8">${esc(r.Note)}</small>` : ''}</td>
       <td>${html}</td>
       <td>${convertShiftRange(shift)}</td>
       <td>${isOff(shift) ? '' : formatTimeRange(r['Break 1'], 15)}</td>
@@ -4618,7 +4717,7 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
       ${d.missed ? `<div class="cal-note">${esc(missedText(d))}</div>` : ''}
       ${calActualHtml(a, c, ph)}
       ${d.loggedHrs != null ? `<div class="cal-note">⏱ ${fmtHrs(d.loggedHrs)} hrs logged${d.gapMin ? ` · ${fmtHrs(d.gapMin / 60)} logged out` : ''}</div>` : ''}${a.shortDisputed ? '<div class="cal-note">✅ Lost hours dispute approved</div>' : ''}${a.otCovered ? `<div class="cal-note">➕ Extra time after the shift covered ${a.otCovered} min</div>` : ''}${dayPctHtml(a)}
-      ${utCalHtml(utMap, r.Name, c.estDate || c.date)}${otCalHtml(otMap, r.Name, c.estDate || c.date, ph)}
+      ${utCalHtml(utMap, r.Name, c.estDate || c.date)}${otCalHtml(otMap, r.Name, c.estDate || c.date, ph)}${txCalHtml(r.Name, c.estDate || c.date, ph)}
       ${c.shiftChg ? `<div class="cal-note">Was ${isOff(c.base) ? 'OFF' : convertShiftRange(c.base)}</div>` : ''}
       ${c.supChg ? `<div class="cal-note">Supervisor: ${esc(c.sup)}</div>` : ''}
       ${c.note ? `<div class="cal-note">📝 ${esc(c.note)}</div>` : ''}
@@ -6112,8 +6211,8 @@ function buildShiftChanges(date, mins, supFilter) {
 
   const coming = [], going = [];
   people.forEach(({ r, shifts }) => shifts.forEach(s => {
-    if (s.start > mins && s.start <= mins + WINDOW) coming.push({ name: r.Name, t: s.start });
-    if (s.start <= mins && s.end > mins && s.end <= mins + WINDOW) going.push({ name: r.Name, t: s.end });
+    if (s.start > mins && s.start <= mins + WINDOW && inTeamAt(r.Name, txDay(date, s.start))) coming.push({ name: r.Name, t: s.start });
+    if (s.start <= mins && s.end > mins && s.end <= mins + WINDOW && inTeamAt(r.Name, txDay(date, s.end - 1))) going.push({ name: r.Name, t: s.end });
   }));
 
   const fmt = t => fmtAMPM(toHHMM(t)) + (t >= 1440 ? ' (next day)' : '');
@@ -6131,8 +6230,15 @@ function buildShiftChanges(date, mins, supFilter) {
   const chips = [];
   let dip = null;
   const first = Math.floor(mins / 30) * 30;
+  /* Overtime counts too: an agent whose overtime covers the slot is counted once, in the team they are on at that minute */
+  const pKeys = new Set(people.map(p => normName(p.r.Name)));
+  const otWins = otRows(true).map(o => ({ o, w: otWindow(o) })).filter(x => x.w && pKeys.has(normName(x.o.name))
+    && !recFor(ptoList, x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
   for (let t = first; t <= first + WINDOW; t += 30) {
-    const count = people.filter(p => p.shifts.some(s => s.start <= t && t < s.end)).length;
+    const at = txDay(date, t);
+    const here = new Set(people.filter(p => p.shifts.some(s => s.start <= t && t < s.end) && inTeamAt(p.r.Name, at)).map(p => normName(p.r.Name)));
+    otWins.forEach(({ o, w }) => { if (w.startAbs <= at && at < w.endAbs && inTeamAt(o.name, at)) here.add(normName(o.name)); });
+    const count = here.size;
     const target = supFilter === ALL ? targetFor(toHHMM(t)) : 0;
     const bad = target > 0 && count < target;
     if (bad && t > mins && !dip) dip = { label: fmtAMPM(toHHMM(t)), count, target };
