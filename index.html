@@ -1409,6 +1409,29 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
 <!-- ============ DASHBOARD ============ -->
 <section class="tab-panel" id="lookupTab">
   <div class="dash-ann" id="dashAnnouncements"></div>
+  <div class="notes-box" id="notesBox">
+    <div class="notes-head"><h3>📝 Notes</h3><span class="notes-saved" id="notesSaved">Saved automatically in this browser</span></div>
+    <div class="notes-bar" id="notesBar">
+      <select id="notesBlock" title="Text style"><option value="p">Normal</option><option value="h3">Heading</option><option value="h4">Subheading</option></select>
+      <span class="nt-sep"></span>
+      <button type="button" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+      <button type="button" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+      <button type="button" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+      <button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+      <span class="nt-sep"></span>
+      <label class="nt-color" title="Text colour">A <input type="color" id="notesFore" value="#dc2626"></label>
+      <label class="nt-color" title="Highlight colour">🖍 <input type="color" id="notesBack" value="#fde047"></label>
+      <span class="nt-sep"></span>
+      <button type="button" data-cmd="insertUnorderedList" title="Bullet list">• List</button>
+      <button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+      <button type="button" data-cmd="checklist" title="Checklist (click the box to tick)">☑ Checklist</button>
+      <span class="nt-sep"></span>
+      <button type="button" data-cmd="createLink" title="Add link">🔗</button>
+      <button type="button" data-cmd="removeFormat" title="Clear formatting">Tx</button>
+      <button type="button" data-cmd="clearAll" title="Delete the whole note">🗑 Clear</button>
+    </div>
+    <div class="notes-ed" id="notesEditor" contenteditable="true" spellcheck="true" data-ph="Type your notes here (shift handover, reminders, to-dos)..."></div>
+  </div>
   <div class="controls">
     <input type="date" id="selectedDate">
     <select id="interval"></select>
@@ -1471,30 +1494,6 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     </div>
     <h4>📊 Projected headcount (vs. minimum)</h4>
     <div id="projectionRow"></div>
-  </div>
-
-  <div class="notes-box" id="notesBox">
-    <div class="notes-head"><h3>📝 Notes</h3><span class="notes-saved" id="notesSaved">Saved automatically in this browser</span></div>
-    <div class="notes-bar" id="notesBar">
-      <select id="notesBlock" title="Text style"><option value="p">Normal</option><option value="h3">Heading</option><option value="h4">Subheading</option></select>
-      <span class="nt-sep"></span>
-      <button type="button" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
-      <button type="button" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
-      <button type="button" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
-      <button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
-      <span class="nt-sep"></span>
-      <label class="nt-color" title="Text colour">A <input type="color" id="notesFore" value="#dc2626"></label>
-      <label class="nt-color" title="Highlight colour">🖍 <input type="color" id="notesBack" value="#fde047"></label>
-      <span class="nt-sep"></span>
-      <button type="button" data-cmd="insertUnorderedList" title="Bullet list">• List</button>
-      <button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
-      <button type="button" data-cmd="checklist" title="Checklist (click the box to tick)">☑ Checklist</button>
-      <span class="nt-sep"></span>
-      <button type="button" data-cmd="createLink" title="Add link">🔗</button>
-      <button type="button" data-cmd="removeFormat" title="Clear formatting">Tx</button>
-      <button type="button" data-cmd="clearAll" title="Delete the whole note">🗑 Clear</button>
-    </div>
-    <div class="notes-ed" id="notesEditor" contenteditable="true" spellcheck="true" data-ph="Type your notes here (shift handover, reminders, to-dos)..."></div>
   </div>
 </section>
 
