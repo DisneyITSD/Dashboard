@@ -1505,7 +1505,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
 
 <!-- ============ COVERAGE FORECAST ============ -->
 <section class="tab-panel" id="forecastTab" hidden>
-  <div class="view-hint">📊 Full-day staffing by 30-minute interval: expected vs actual agents for the chosen date.<br>An interval turns red when the actual count is below the minimum, or below expected by the gap you set.<br>Change both numbers above.</div>
+  <div class="view-hint">📊 Full-day staffing by 30-minute interval: expected vs actual agents for the chosen date.<br>An interval turns red when the actual count is below the minimum, or below expected by the gap you set.<br>Actual includes agents on overtime (shown as "incl. N OT"); Expected is the regular schedule only.<br>Change both numbers above.</div>
   <div class="controls">
     <input type="date" id="forecastDate">
     <label style="display:flex;align-items:center;gap:6px;font-weight:600">🎯 Min agents <input type="number" min="0" class="minTargetInput" id="fcMinInput"></label>
@@ -4217,17 +4217,26 @@ function coverageSlotsRaw(date) {
       ...coverageGaps(r, s)
     }))
   }));
+  /* Overtime adds to Actual (not Expected): an agent whose overtime covers the interval counts once, in the team they are on at that minute */
+  const pKeys = new Set(estData.map(r => normName(r.Name)));
+  const otWins = otRows(true).map(o => ({ o, w: otWindow(o) })).filter(x => x.w && pKeys.has(normName(x.o.name))
+    && !recFor(ptoList, x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
   const slots = [];
   for (let m = 0; m < 1440; m += 30) {
-    let expected = 0, available = 0;
+    let expected = 0, available = 0, ot = 0;
+    const here = new Set(), at = txDay(date, m);
     people.forEach(p => {
       const s = p.shifts.find(x => x.start <= m && m < x.end);
       if (!s) return;
-      if (!inTeamAt(p.name, txDay(date, m))) return;
+      if (!inTeamAt(p.name, at)) return;
       expected++;
-      if (!s.out && !s.gaps.some(([a, b]) => m >= a && m < b)) available++;
+      if (!s.out && !s.gaps.some(([a, b]) => m >= a && m < b)) { available++; here.add(normName(p.name)); }
     });
-    slots.push({ time: toHHMM(m), expected, available });
+    otWins.forEach(({ o, w }) => {
+      const k = normName(o.name);
+      if (w.startAbs <= at && at < w.endAbs && !here.has(k) && inTeamAt(o.name, at)) { here.add(k); available++; ot++; }
+    });
+    slots.push({ time: toHHMM(m), expected, available, ot });
   }
   return slots;
 }
@@ -4381,7 +4390,7 @@ function buildCoverageTimeline() {
       ? 'background:#ffebee;color:#c62828;border:1px solid #e57373;border-left:4px solid #c62828'
       : 'background:transparent;border:1px solid var(--border);border-left:4px solid var(--border)';
     return `<div style="padding:8px 10px;border-radius:8px;${style};font-size:13px">
-      <strong>${fmtAMPM(s.time)}</strong> &nbsp;&nbsp; Expected: <strong>${s.expected}</strong> &nbsp;|&nbsp; Actual: <strong>${s.available}</strong></div>`;
+      <strong>${fmtAMPM(s.time)}</strong> &nbsp;&nbsp; Expected: <strong>${s.expected}</strong> &nbsp;|&nbsp; Actual: <strong>${s.available}</strong>${s.ot ? ` <span style="opacity:.75">(incl. ${s.ot} OT)</span>` : ''}</div>`;
   }).join('');
 
   $('coverageTimelinePanel').innerHTML = `
@@ -4409,25 +4418,33 @@ function phoneSlotsRaw(date, step = 15) {
     });
     return { name: r.Name, shifts, items };
   });
+  /* Overtime: an agent whose overtime covers the interval is on shift and active on phones (counted once, in the team they are on at that minute) */
+  const pKeys = new Set(estData.map(r => normName(r.Name)));
+  const otWins = otRows(true).map(o => ({ o, w: otWindow(o) })).filter(x => x.w && pKeys.has(normName(x.o.name))
+    && !recFor(ptoList, x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
   const slots = [];
   for (let m = 0; m < 1440; m += step) {
     let expected = 0, onShift = 0;
-    const br = [], lu = [], lx = [], away = new Set();
+    const br = [], lu = [], lx = [], away = new Set(), otNames = [], here = new Set(), at = txDay(date, m);
     people.forEach(p => {
       const s = p.shifts.find(x => x.start <= m && m < x.end);
       if (!s) return;
-      if (!inTeamAt(p.name, txDay(date, m))) return;
+      if (!inTeamAt(p.name, at)) return;
       expected++;
       if (s.out || s.gaps.some(([a, b]) => m >= a && m < b)) return;      // leave, called off, late or left early
-      onShift++;
+      onShift++; here.add(normName(p.name));
       p.items.filter(i => i.start < m + step && i.end > m).forEach(i => {
         (i.type === 'b' ? br : i.type === 'l' ? lu : lx).push(p.name);
         away.add(p.name);
       });
     });
+    otWins.forEach(({ o, w }) => {
+      const k = normName(o.name);
+      if (w.startAbs <= at && at < w.endAbs && !here.has(k) && inTeamAt(o.name, at)) { here.add(k); onShift++; otNames.push(o.name); }
+    });
     const byName = (a, b) => a.localeCompare(b);
     slots.push({ time: toHHMM(m), expected, onShift, br: br.sort(byName), lu: lu.sort(byName), lx: lx.sort(byName),
-                 away: away.size, active: onShift - away.size });
+                 away: away.size, active: onShift - away.size, ot: otNames.length, otNames: otNames.sort(byName) });
   }
   return slots;
 }
@@ -4594,16 +4611,16 @@ function buildPhoneCoverage() {
   const cells = slots.map(s => {
     const cls = !s.onShift ? 'lc-0' : isLow(s) ? 'pc-low' : 'pc-ok';
     const away = [s.br.length ? `☕ ${s.br.length}` : '', s.lu.length ? `🍽️ ${s.lu.length}` : '', s.lx.length ? `🍼 ${s.lx.length}` : ''].filter(Boolean).join(' · ');
-    const detail = nameLine('☕', 'Break', s.br) + nameLine('🍽️', 'Lunch', s.lu) + nameLine('🍼', 'Lactation', s.lx);
+    const detail = nameLine('☕', 'Break', s.br) + nameLine('🍽️', 'Lunch', s.lu) + nameLine('🍼', 'Lactation', s.lx) + nameLine('⏱', 'Overtime', s.otNames || []);
     return `<div class="lc-cell pc-cell ${cls}" onclick="this.querySelector('.pc-names')?.toggleAttribute('hidden')">
       <div class="pc-main"><strong>${fmtAMPM(s.time)}</strong><span>📞 <b>${s.active}</b></span></div>
-      <small>On shift ${s.onShift}${away ? ` &nbsp;−&nbsp; ${away}` : ''}${s.expected !== s.onShift ? ` &nbsp;·&nbsp; Expected ${s.expected}` : ''}</small>
+      <small>On shift ${s.onShift}${s.ot ? ` (incl. ${s.ot} OT)` : ''}${away ? ` &nbsp;−&nbsp; ${away}` : ''}${s.expected !== s.onShift ? ` &nbsp;·&nbsp; Expected ${s.expected}` : ''}</small>
       ${detail ? `<small class="pc-names" hidden>${detail}</small>` : ''}</div>`;
   }).join('');
 
   $('phoneCoveragePanel').innerHTML = `
     <h3>📞 Active on Phones${lowCount ? ` <span style="color:#c62828;font-size:14px;font-weight:500">· ⚠️ ${lowCount} interval(s) below the minimum of ${min}</span>` : ''}</h3>
-    <div class="pc-legend"><span>📞 = active on phones</span><span>On shift = working, after leave / absence / late / left early</span><span>☕ break · 🍽️ lunch · 🍼 lactation break</span><span>The view only changes which breaks are listed; 📞 always counts all of them</span></div>
+    <div class="pc-legend"><span>📞 = active on phones</span><span>On shift = working, after leave / absence / late / left early, plus agents on overtime (incl. N OT)</span><span>☕ break · 🍽️ lunch · 🍼 lactation break</span><span>The view only changes which breaks are listed; 📞 always counts all of them</span></div>
     <div class="lc-grid${half ? '' : ' bk-grid'}">${cells}</div>`;
   buildPhoneWeekHeatmap();
 }
