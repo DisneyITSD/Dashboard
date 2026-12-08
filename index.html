@@ -7510,7 +7510,7 @@ const TRK_CARDS = [
   ['↘️ Left Early', '#9c27b0', x => x.kind === 'partial' && (x.code === 'LE' || x.code === 'L/LE' || /left early/i.test(x.reason || ''))],
   ['❌ NCNS', '#212529', x => x.kind === 'absent' && x.code === 'NCNS']
 ];
-const trkClosed = new Set();      // collapsed team leads / agents in the card lists (kept across the dashboard's refreshes)
+const trkOpen = new Set();      // team leads / agents the person has expanded in the card lists (everything starts collapsed; kept across the dashboard's refreshes)
 function trackerCardsHtml(rows, monthOf) {
   const hits = TRK_CARDS.map(() => new Map());
   rows.forEach(r => monthOf(r).forEach(x => TRK_CARDS.forEach((c, i) => {
@@ -7536,12 +7536,12 @@ function trackerCardsHtml(rows, monthOf) {
     const tlOrder = [...tls.keys()].sort((a, b) => (a === 'Unassigned') - (b === 'Unassigned') || a.localeCompare(b));
     const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
     const gk = [...tlOrder.map(t => i + '|' + t), ...list.map(([n]) => i + '|' + (supOf.get(n) || 'Unassigned') + '|' + n)];
-    const caLabel = gk.every(k => trkClosed.has(k)) ? 'Expand all' : 'Collapse all';
+    const caLabel = gk.every(k => !trkOpen.has(k)) ? 'Expand all' : 'Collapse all';
     const details = list.length
       ? `<div class="trk-tools"><button type="button" class="trk-ca">${caLabel}</button></div>` + tlOrder.map(t => {
-          const es = tls.get(t), td = es.reduce((s, e) => s + e[1].length, 0), tk = i + '|' + t, tc = trkClosed.has(tk);
+          const es = tls.get(t), td = es.reduce((s, e) => s + e[1].length, 0), tk = i + '|' + t, tc = !trkOpen.has(tk);
           return `<div class="trk-tl${tc ? ' closed' : ''}" data-tk="${esc(tk)}" style="--sc:${(t !== 'Unassigned' && supColor(t)) || '#6c757d'}"><div class="trk-tl-h" role="button" tabindex="0" aria-expanded="${!tc}"><span><i class="trk-car"></i><b class="trk-dot"></b>${esc(t)}</span><small>${plural(es.length, 'agent')} · ${plural(td, 'day')}</small></div><div class="trk-tl-b">`
-            + es.map(([n, ds]) => { const ak = tk + '|' + n, ac = trkClosed.has(ak); return `<div class="trk-ag${ac ? ' closed' : ''}" data-tk="${esc(ak)}"><div class="trk-ag-h" role="button" tabindex="0" aria-expanded="${!ac}"><i class="trk-car"></i>${esc(n)} · ${plural(ds.length, 'day')}</div><div class="trk-ag-b">${dateGrid(ds)}</div></div>`; }).join('') + '</div></div>';
+            + es.map(([n, ds]) => { const ak = tk + '|' + n, ac = !trkOpen.has(ak); return `<div class="trk-ag${ac ? ' closed' : ''}" data-tk="${esc(ak)}"><div class="trk-ag-h" role="button" tabindex="0" aria-expanded="${!ac}"><i class="trk-car"></i>${esc(n)} · ${plural(ds.length, 'day')}</div><div class="trk-ag-b">${dateGrid(ds)}</div></div>`; }).join('') + '</div></div>';
         }).join('')
       : '<div>None in this period</div>';
     return `<div class="card" style="--c:${c[1]};cursor:pointer" onclick="toggleDetails(this)"><h3>${c[0]}</h3><div class="value">${days}</div><div class="pct">${list.length} agent${list.length === 1 ? '' : 's'}</div><div class="details" hidden>${details}</div></div>`;
@@ -9383,7 +9383,7 @@ function qsCopy() {
   const IN = '#trackerCards .details, .card-pop';
   const apply = (el, closed) => { el.classList.toggle('closed', closed); const h = el.querySelector(':scope > .trk-tl-h, :scope > .trk-ag-h'); if (h) h.setAttribute('aria-expanded', String(!closed)); };
   const setKey = (k, closed) => {
-    if (closed) trkClosed.add(k); else trkClosed.delete(k);
+    if (closed) trkOpen.delete(k); else trkOpen.add(k);
     document.querySelectorAll('[data-tk]').forEach(el => { if (el.dataset.tk === k) apply(el, closed); });      // the same group in the card and in the hover panel
   };
   const labels = () => document.querySelectorAll('.trk-ca').forEach(b => {
