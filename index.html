@@ -607,7 +607,19 @@ table.trk-dates td.e{border:0}
 .trk-tl{margin:0 0 16px}.trk-tl:last-child{margin-bottom:0}
 .trk-tl-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding:3px 0 4px;border-bottom:2px solid var(--sc,#6c757d);color:var(--navy,#1d3557);font-size:13px;font-weight:700}
 .trk-tl-h span{display:inline-flex;align-items:center}
-.trk-tl-h span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sc,#6c757d);margin-right:7px;flex:none}
+.trk-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sc,#6c757d);margin-right:7px;flex:none}
+.trk-car{display:inline-block;width:14px;flex:none;font-style:normal;font-size:11px;color:var(--muted,#6b7280)}
+.trk-car::before{content:"\25BE"}
+.trk-tl.closed>.trk-tl-h .trk-car::before,.trk-ag.closed>.trk-ag-h .trk-car::before{content:"\25B8"}
+.trk-tl.closed>.trk-tl-b,.trk-ag.closed>.trk-ag-b{display:none}
+.trk-tl-h,.trk-ag-h{cursor:pointer;user-select:none}
+.trk-tl-h:hover,.trk-ag-h:hover{background:rgba(127,127,127,.10)}
+.trk-tl-h:focus-visible,.trk-ag-h:focus-visible{outline:2px solid var(--blue,#2f5bea);outline-offset:1px}
+.trk-tl.closed>.trk-tl-h{margin-bottom:0}
+.trk-tools{display:flex;justify-content:flex-end;margin:0 0 8px}
+button.trk-ca{padding:2px 10px;font-size:11px;font-weight:600;border:1px solid var(--line,#e5e7eb);border-radius:999px;background:var(--surface,#fff);color:var(--muted,#6b7280)}
+button.trk-ca:hover{color:var(--ink,#111827);border-color:var(--muted,#6b7280)}
+.card-pop .cp-b>.trk-tools{padding:0;border-bottom:0}
 .trk-tl-h small{color:var(--muted,#6b7280);font-size:11px;font-weight:500;white-space:nowrap}
 .card-pop .cp-b>.trk-tl,.card-pop .cp-b>.trk-ag{padding:0;border-bottom:0}
 </style>
@@ -7498,6 +7510,7 @@ const TRK_CARDS = [
   ['↘️ Left Early', '#9c27b0', x => x.kind === 'partial' && (x.code === 'LE' || x.code === 'L/LE' || /left early/i.test(x.reason || ''))],
   ['❌ NCNS', '#212529', x => x.kind === 'absent' && x.code === 'NCNS']
 ];
+const trkClosed = new Set();      // collapsed team leads / agents in the card lists (kept across the dashboard's refreshes)
 function trackerCardsHtml(rows, monthOf) {
   const hits = TRK_CARDS.map(() => new Map());
   rows.forEach(r => monthOf(r).forEach(x => TRK_CARDS.forEach((c, i) => {
@@ -7522,11 +7535,13 @@ function trackerCardsHtml(rows, monthOf) {
     list.forEach(e => { const t = supOf.get(e[0]) || 'Unassigned'; if (!tls.has(t)) tls.set(t, []); tls.get(t).push(e); });
     const tlOrder = [...tls.keys()].sort((a, b) => (a === 'Unassigned') - (b === 'Unassigned') || a.localeCompare(b));
     const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    const gk = [...tlOrder.map(t => i + '|' + t), ...list.map(([n]) => i + '|' + (supOf.get(n) || 'Unassigned') + '|' + n)];
+    const caLabel = gk.every(k => trkClosed.has(k)) ? 'Expand all' : 'Collapse all';
     const details = list.length
-      ? tlOrder.map(t => {
-          const es = tls.get(t), td = es.reduce((s, e) => s + e[1].length, 0);
-          return `<div class="trk-tl" style="--sc:${(t !== 'Unassigned' && supColor(t)) || '#6c757d'}"><div class="trk-tl-h"><span>${esc(t)}</span><small>${plural(es.length, 'agent')} · ${plural(td, 'day')}</small></div>`
-            + es.map(([n, ds]) => `<div class="trk-ag"><div class="trk-ag-h">${esc(n)} · ${plural(ds.length, 'day')}</div>${dateGrid(ds)}</div>`).join('') + '</div>';
+      ? `<div class="trk-tools"><button type="button" class="trk-ca">${caLabel}</button></div>` + tlOrder.map(t => {
+          const es = tls.get(t), td = es.reduce((s, e) => s + e[1].length, 0), tk = i + '|' + t, tc = trkClosed.has(tk);
+          return `<div class="trk-tl${tc ? ' closed' : ''}" data-tk="${esc(tk)}" style="--sc:${(t !== 'Unassigned' && supColor(t)) || '#6c757d'}"><div class="trk-tl-h" role="button" tabindex="0" aria-expanded="${!tc}"><span><i class="trk-car"></i><b class="trk-dot"></b>${esc(t)}</span><small>${plural(es.length, 'agent')} · ${plural(td, 'day')}</small></div><div class="trk-tl-b">`
+            + es.map(([n, ds]) => { const ak = tk + '|' + n, ac = trkClosed.has(ak); return `<div class="trk-ag${ac ? ' closed' : ''}" data-tk="${esc(ak)}"><div class="trk-ag-h" role="button" tabindex="0" aria-expanded="${!ac}"><i class="trk-car"></i>${esc(n)} · ${plural(ds.length, 'day')}</div><div class="trk-ag-b">${dateGrid(ds)}</div></div>`; }).join('') + '</div></div>';
         }).join('')
       : '<div>None in this period</div>';
     return `<div class="card" style="--c:${c[1]};cursor:pointer" onclick="toggleDetails(this)"><h3>${c[0]}</h3><div class="value">${days}</div><div class="pct">${list.length} agent${list.length === 1 ? '' : 's'}</div><div class="details" hidden>${details}</div></div>`;
@@ -9360,6 +9375,37 @@ function qsCopy() {
   document.addEventListener('scroll', e => { if (pop && !pop.hidden && !(e.target instanceof Node && pop.contains(e.target))) hide(); }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
   document.addEventListener('fullscreenchange', hide);
+})();
+</script>
+<script>
+/* Attendance tracker cards: collapse / expand each team lead and each agent, or all at once (inline list and hover panel alike) */
+(function trkCollapse() {
+  const IN = '#trackerCards .details, .card-pop';
+  const apply = (el, closed) => { el.classList.toggle('closed', closed); const h = el.querySelector(':scope > .trk-tl-h, :scope > .trk-ag-h'); if (h) h.setAttribute('aria-expanded', String(!closed)); };
+  const setKey = (k, closed) => {
+    if (closed) trkClosed.add(k); else trkClosed.delete(k);
+    document.querySelectorAll('[data-tk]').forEach(el => { if (el.dataset.tk === k) apply(el, closed); });      // the same group in the card and in the hover panel
+  };
+  const labels = () => document.querySelectorAll('.trk-ca').forEach(b => {
+    const root = b.closest('.details, .card-pop'); if (!root) return;
+    b.textContent = [...root.querySelectorAll('[data-tk]')].some(el => !el.classList.contains('closed')) ? 'Collapse all' : 'Expand all';
+  });
+  const toggle = h => { const g = h.parentElement; if (g && g.dataset.tk) { setKey(g.dataset.tk, !g.classList.contains('closed')); labels(); } };
+  document.addEventListener('click', e => {
+    const t = e.target; if (!t || !t.closest || !t.closest(IN)) return;
+    e.stopPropagation();                                              // clicking inside the list must not fold the whole card away
+    const h = t.closest('.trk-tl-h, .trk-ag-h'), ca = t.closest('.trk-ca');
+    if (h) toggle(h);
+    else if (ca) {
+      const els = [...ca.closest(IN).querySelectorAll('[data-tk]')], close = els.some(el => !el.classList.contains('closed'));
+      els.forEach(el => setKey(el.dataset.tk, close)); labels();
+    }
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const h = e.target.closest && e.target.closest('.trk-tl-h, .trk-ag-h');
+    if (h && h.closest(IN)) { e.preventDefault(); toggle(h); }
+  });
 })();
 </script>
 </body>
