@@ -869,13 +869,14 @@ html[data-theme=dark] .side-toggle:hover{background:#1e2735}
 .as-pct{font-size:40px;font-weight:600;line-height:1;letter-spacing:-.02em}
 .as-lbl{margin-top:6px;font-size:13px;font-weight:500;color:var(--muted)}
 .as-sub{margin-top:6px;font-size:12.5px;color:var(--muted)}
+.as-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .as-brk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .brk-tile{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#f6f8fc}
 .brk-tile.lunch{background:#fff7ed;border-color:#fde3c4}
 .brk-name{font-size:13px;font-weight:600;color:var(--muted)}
 .brk-main{margin-top:5px;font-size:16px;font-weight:600;line-height:1.3}
 .brk-alt{margin-top:4px;font-size:12px;color:var(--muted)}
-@media(max-width:1250px){.agent-sum{grid-template-columns:1fr 1fr}.as-brk{grid-column:1/-1;border-top:1px solid var(--line)}.agent-sum>div:nth-child(2){border-right:0}}
+@media(max-width:1250px){.agent-sum{grid-template-columns:1fr 1fr}.as-right{grid-column:1/-1;border-top:1px solid var(--line)}.agent-sum>div:nth-child(2){border-right:0}}
 @media(max-width:600px){.agent-sum{grid-template-columns:1fr}.agent-sum>div{border-right:0}.as-brk{grid-template-columns:1fr 1fr}}
 
 /* ---------- Theme switch + dark mode ---------- */
@@ -1695,7 +1696,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
         <ul class="vm-list">
           <li>Hours Worked = the lower of (Shift Length − Late Minutes − Early Leave Minutes) and the total logged-in hours</li>
           <li>Only time between the scheduled shift start and end counts; time logged before the start or after the end is not counted</li>
-          <li>Every minute late, left early or logged out during the shift reduces the hours and tags the day (amber); there is no grace period</li>
+          <li>Every minute left early or logged out during the shift reduces the hours and tags the day (amber). Up to 5 minutes late is not tagged or deducted; 6 minutes or more counts in full</li>
           <li>Any logged-out time during the shift is tagged Short Hours (only hours and minutes count; the sheet's seconds are rounded up to the next minute)</li>
           <li>Called Off and NCNS count as expected hours with 0 hours worked</li>
         </ul></div>
@@ -1861,6 +1862,40 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     </div>
     <button class="blue" onclick="refreshAttendanceData(true)">↻ Refresh</button>
     <button type="button" class="present-btn" onclick="togglePresent('agentSumTab')" title="Full screen with larger text for the meeting (Esc to exit)">⛶ Full screen</button>
+  </div>
+  <div id="agSumSchedule" hidden>
+    <h3 class="sum-h" style="margin-top:4px">📅 Schedule</h3>
+    <div class="view-hint">📊 Monthly schedule for the agent picked above, built from the weekly roster plus the "Schedule By Date" tab.<br>Colours show each day's attendance. A purple outline 🔁 marks days changed from the weekly roster. Hover a day for details.</div>
+    <div class="controls">
+      <button type="button" onclick="shiftAgSumMonth(-1)" title="Previous month">‹</button>
+      <input type="month" id="agSumCalMonth" onchange="buildAgSumSchedule()">
+      <button type="button" onclick="shiftAgSumMonth(1)" title="Next month">›</button>
+      <select id="agSumTz" onchange="buildAgSumSchedule()"><option value="EST">EST</option><option value="PH">PH</option></select>
+    </div>
+    <div id="agSumCal"></div>
+    <div class="panel" style="margin-top:12px">
+      <h3>🔁 Schedule changes this month</h3>
+      <div class="schedule-container" style="height:auto;max-height:50vh">
+        <table id="agSumChanges" class="nosort"><thead><tr>
+          <th>👤 Agent</th><th>📅 Date</th><th>Weekly roster</th><th>Now</th><th>🧑‍💼 Supervisor</th><th>📝 Note</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <details class="view-more"><summary>ℹ️ How attendance is calculated</summary>
+      <div class="view-hint">
+        <div class="vm-sec"><b>📊 Attendance Information</b></div>
+        <div class="vm-sec">⏰ Actual log-in / log-out times are sourced from the CXOne (Agent Time Card) report. Entries submitted through the Late/Early Time Form take priority, and approved disputes override previous records.</div>
+        <div class="vm-sec">📈 Attendance % = Hours Worked ÷ Hours Expected, using the same logic as the Performance → Attendance Tracker.
+          <ul class="vm-list">
+            <li>Hours Worked = the lower of (Shift Length − Late Minutes − Early Leave Minutes) and the total logged-in hours</li>
+            <li>Only time between the scheduled shift start and end counts; time logged before the start or after the end is not counted</li>
+            <li>Every minute left early or logged out during the shift reduces the hours and tags the day (amber). Up to 5 minutes late is not tagged or deducted; 6 minutes or more counts in full</li>
+            <li>Any logged-out time during the shift is tagged Short Hours (only hours and minutes count; the sheet's seconds are rounded up to the next minute)</li>
+            <li>Called Off and NCNS count as expected hours with 0 hours worked</li>
+          </ul></div>
+        <div class="vm-sec">💡 Calendar colors indicate attendance status (Present, Late/Left Early, Called Off/NCNS, Leave, OFF, and Upcoming).</div>
+      </div>
+    </details>
   </div>
   <details class="kpi-card" id="kpiCardAgent" open></details>
   <div id="agSumBody"></div>
@@ -4644,6 +4679,15 @@ function rosterPick(name) {
   buildRosterView();
 }
 
+/* Day counts for the month: Present, Late, Left early, Short hours, Called off (NCNS) and Leave */
+function attChipsHtml(info, c) {
+  const n = f => info.filter(f).length;
+  const late = n(x => x.code === 'LATE' || x.code === 'L/LE'), early = n(x => x.code === 'LE' || x.code === 'L/LE');
+  const short = n(x => x.code === 'SH'), ncns = n(x => x.kind === 'absent' && x.code === 'NCNS');
+  const chip = (k, t) => `<span class="trk-chip st-${k}">${t}</span>`;
+  return chip('present', `✔ Present: ${c.present}`) + chip('partial', `⏰ Late: ${late}`) + chip('partial', `↘️ Left early: ${early}`) + chip('partial', `⏱ Short hours: ${short}`) +
+         chip('absent', `✖ Called off: ${c.absent}${ncns ? ` (NCNS: ${ncns})` : ''}`) + chip('leave', `🌴 Leave: ${c.leave}${halfTxt(c)}`);
+}
 /* Actual log-in / log-out printed in the calendar cell (EST, or converted to PH time when the PH view is on) */
 function calActualHtml(a, c, ph) {
   if (a.autoNcns) return '<div class="cal-note cal-act">❌ No log-in / log-out (NCNS)</div>';
@@ -4682,7 +4726,7 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
     const changed = c.shiftChg || c.supChg;
     if (changed) chg++;
     const time = !p ? 'OFF' : ph ? phRange(c.estDate || c.date, p[0], len) + ' PH' : convertShiftRange(c.shift) + ' EST';
-    return `<div class="cal-day st-${a.kind}${changed ? ' chg-out' : ''}${c.date === today ? ' is-today' : ''}" title="${esc(actualTip(a))}">
+    return `<div class="cal-day st-${a.kind}${changed ? ' chg-out' : ''}${c.date === today ? ' is-today' : ''}" title="${esc(ph && c.estDate ? `PH ${fmtDate(parseYMD(c.date))} · EST shift date ${fmtDate(parseYMD(c.estDate))} · ${a.text}` + (a.missed ? ' · ' + missedText(a) : '') + (actualTip(a) ? '\n' + actualTip(a) : '') : trackerTip(a))}">
       <div class="cal-num">${parseYMD(c.date).getDate()}</div>
       <div class="cal-status">${c.shiftChg ? '🔁 ' : ''}${time}</div>
       ${a.kind === 'off' ? '' : `<div class="cal-status" style="font-size:11px">${d.icon} ${esc(d.text)}</div>`}
@@ -4708,10 +4752,11 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
   const head = `<div class="agent-sum">
     <div><div class="as-name">${esc(r.Name)}</div><div class="as-sup">${esc(r.Supervisor || 'Unassigned')}</div></div>
     <div><div class="as-pct" style="color:${sm.pct == null ? 'inherit' : sm.pct >= 95 ? '#16a34a' : sm.pct >= 91 ? '#d97706' : '#dc2626'}">${trackerPct(sm)}</div><div class="as-lbl">Attendance this month${ph ? ' (EST days)' : ''}</div>
-      <div class="as-sub">${sm.hoursWorked.toFixed(1)} / ${sm.hoursExp.toFixed(1)} hrs · ✔ ${sm.present} · ◐ ${sm.partial} · ✖ ${sm.absent} · 🌴 ${sm.leave}${halfTxt(sm)}${chg ? ' · 🔁 ' + chg + ' changed' : ''}</div>
+      <div class="as-sub">${sm.hoursWorked.toFixed(1)} / ${sm.hoursExp.toFixed(1)} hrs${chg ? ' · 🔁 ' + chg + ' changed' : ''}</div>
       <div class="as-sub">🚻 Total restroom: <b>${fmtHMS(restHrs)}</b></div>
       <div class="as-sub">⏳ Lost Hours: <b>${fmtHMS(lostHrs)}</b></div>${otTotal > 0 ? `<div class="as-sub">⏱ Overtime: <b>${fmtHrs(otTotal / 3600)}</b></div>` : ''}</div>
-    <div class="as-brk">${tile('Break 1', r['Break 1'], 15, '')}${tile('Lunch', r['Lunch'], 60, 'lunch')}${tile('Break 2', r['Break 2'], 15, '')}${tile('Break 3', r['Break 3'], 15, '')}${isLact(r.Name) ? tile('Lactation Break 1', r['Lactation 1'], LACTATION_MIN, '') + tile('Lactation Break 2', r['Lactation 2'], LACTATION_MIN, '') : ''}</div>
+    <div class="as-right"><div class="as-brk">${tile('Break 1', r['Break 1'], 15, '')}${tile('Lunch', r['Lunch'], 60, 'lunch')}${tile('Break 2', r['Break 2'], 15, '')}${tile('Break 3', r['Break 3'], 15, '')}${isLact(r.Name) ? tile('Lactation Break 1', r['Lactation 1'], LACTATION_MIN, '') + tile('Lactation Break 2', r['Lactation 2'], LACTATION_MIN, '') : ''}</div>
+    <div class="as-chips">${attChipsHtml(est, sm)}</div></div>
   </div>`;
   return `${head}<div class="panel"><div class="cal">${dows}${'<div></div>'.repeat(lead)}${days}</div></div>`;
 }
@@ -4775,7 +4820,7 @@ function buildRosterView() {
         supChg: (!!d && !!d.supervisor && d.supervisor !== r.Supervisor) || (!d?.supervisor && supAt(r.Name, date, r.Supervisor) !== r.Supervisor),
         sup: d?.supervisor || supAt(r.Name, date, r.Supervisor),
         note: d?.note || '',
-        att: attendanceFor(r, date, today, idx)
+        att: attendanceFor(r, date, today, idx, TRACKER_LATE_LEEWAY_MIN)
       };
     }), ph, days)
   })).filter(x =>
@@ -4784,7 +4829,7 @@ function buildRosterView() {
     (!onlyChanged || x.cells.some(c => c.shiftChg || c.supChg)))
     .sort((a, b) => a.r.Name.localeCompare(b.r.Name));
   /* Attendance numbers always use the EST month (same as Performance > Attendance tracker), even when the days are shown in PH time */
-  data.forEach(x => { x.est = ph ? days.map(date => attendanceFor(x.r, date, today, idx)) : x.cells.map(c => c.att); });
+  data.forEach(x => { x.est = ph ? days.map(date => attendanceFor(x.r, date, today, idx, TRACKER_LATE_LEEWAY_MIN)) : x.cells.map(c => c.att); });
 
   const view = $('rosterView').value, sel = $('rosterAgent'), prevAgent = sel.value;
   sel.innerHTML = data.map(x => `<option value="${esc(x.r.Name)}">${esc(x.r.Name)}</option>`).join('');
@@ -6433,7 +6478,7 @@ function downloadLbprr() {
    late / early is ignored; beyond that the day is counted as Late / Left early and the
    minutes are deducted from the hours worked. */
 const LOLI_GRACE_MIN = 10;
-const TRACKER_LATE_LEEWAY_MIN = 5;      // Attendance tracker tab only: up to this many minutes late is not tagged Late (more than this: the full minutes count)
+const TRACKER_LATE_LEEWAY_MIN = 5;      // Everywhere (tracker, calendars, summaries): up to this many minutes late is not tagged Late (more than this: the full minutes count)
 const NCNS_AUTO_FROM = '2026-11-01';   // auto-NCNS only applies from this date on; earlier dates are never auto-tagged
 function parseLoliDate(v) {
   const s = clean(v);
@@ -6701,7 +6746,7 @@ const TRACKER_STATUS = {
 };
 const TRACKER_LEGEND = [
   ['present', '✔ Present (shift finished; stays Present until the LOLI Actual sheet is updated for that date)'], ['upcoming', '○ Upcoming (shift not finished yet)'],
-  ['partial', `◐ Late / Left early (actual login / logout from LOLI Actual, any minute late, left early or logged-in hours short; * = estimated half shift)`],
+  ['partial', `◐ Late / Left early (actual login / logout from LOLI Actual, more than 5 minutes late (up to 5 is not tagged), any minute left early or logged-in hours short; * = estimated half shift)`],
   ['absent', '✖ Called off / NCNS (NCNS is tagged automatically from Nov 1, 2026 on, and only when LOLI Actual has data for a later date but nothing for that day)'], ['leave', '🌴 Leave (VL, SL, ...)'], ['off', '– OFF']
 ];
 
@@ -6755,7 +6800,7 @@ function attendanceBase(r, date, today, idx) {
 }
 
 /* Adds minutes missed, hours expected and hours worked to each day */
-function attendanceFor(r, date, today, idx, leeway = 0) {      // leeway = minutes late that are forgiven (only the Attendance tracker tab passes it)
+function attendanceFor(r, date, today, idx, leeway = TRACKER_LATE_LEEWAY_MIN) {      // leeway = minutes late that are forgiven (5 by default, so every attendance number in the dashboard uses the same rule)
   const x = attendanceBase(r, date, today, idx);
   const half = !['leave', 'off'].includes(x.kind) ? halfFor(r.Name, date, x.shift) : null;      // half-day PTO: only the other half is expected
   const eShift = half ? half.workShift : x.shift, endShift = half && half.side === 2 ? eShift : x.shift;
@@ -7223,11 +7268,62 @@ function agSumMisHtml(a, selYm) {
   return `<div class="my-lbl" style="margin:6px 8px">${note}</div><table id="agSumMis" class="nosort"><thead><tr><th>\uD83C\uDFAB Incident</th><th>OpenGroup</th><th>FirstAssign</th><th>SecondAssign</th><th>CloseGroup</th><th>ClosedTime</th>${dOn ? '<th>\uD83D\uDCDD Dispute</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+/* Agent Summary > Schedule: the same monthly calendar the agent sees, for the agent picked in Agent Summary */
+function shiftAgSumMonth(delta) {
+  const [y, m] = ($('agSumCalMonth').value || ymd(estNow()).slice(0, 7)).split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  $('agSumCalMonth').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  buildAgSumSchedule();
+}
+function buildAgSumSchedule() {
+  const wrap = $('agSumSchedule'), cal = $('agSumCal');
+  if (!wrap || !cal) return;
+  const name = $('agSumAgent').value;
+  const r = name ? (estData.find(x => normName(x.Name) === normName(name)) || (RAW.est || []).find(x => normName(x.Name) === normName(name))) : null;
+  wrap.hidden = !r;
+  if (!r) { cal.innerHTML = ''; return; }
+  let ym = $('agSumCalMonth').value;
+  if (!ym) { ym = ymd(estNow()).slice(0, 7); $('agSumCalMonth').value = ym; }
+  const [y, m] = ym.split('-').map(Number);
+  const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => ymd(new Date(y, m - 1, i + 1)));
+  const today = ymd(estNow());
+  const ph = $('agSumTz').value === 'PH';
+  const viewToday = ph ? ymd(new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' }))) : today;
+  const calc = ph ? [addDays(days[0], -1), ...days, addDays(days[days.length - 1], 1)] : days;   // PH view needs the neighbouring EST days
+  const idx = { pto: indexRecords(ptoList), att: indexAttendance(calledOffList, attTimeList) };
+  const cells = rosterPhRemap(r, calc.map(date => {
+    const pre = beforeStart(r, date);
+    const base = pre ? 'OFF' : (r[dayName(date)] || 'OFF');
+    const d = pre ? null : dailyFor(r, date);
+    const shift = d ? d.shift : base;
+    return {
+      date, base, shift,
+      shiftChg: !!d && !d.gen && normShift(d.shift) !== normShift(base),
+      supChg: (!!d && !!d.supervisor && d.supervisor !== r.Supervisor) || (!d?.supervisor && supAt(r.Name, date, r.Supervisor) !== r.Supervisor),
+      sup: d?.supervisor || supAt(r.Name, date, r.Supervisor),
+      note: d?.note || '',
+      att: attendanceFor(r, date, today, idx, TRACKER_LATE_LEEWAY_MIN)
+    };
+  }), ph, days);
+  /* Attendance numbers always use the EST month, even when the days are shown in PH time */
+  const est = ph ? days.map(date => attendanceFor(r, date, today, idx, TRACKER_LATE_LEEWAY_MIN)) : cells.map(c => c.att);
+  cal.innerHTML = rosterCalendarHtml({ r, cells, est }, viewToday, ph);
+
+  const sh = s => isOff(s) ? 'OFF' : convertShiftRange(s);
+  const changes = cells.filter(c => c.shiftChg || c.supChg || c.note).sort((a, b) => a.date.localeCompare(b.date));
+  $('agSumChanges').tBodies[0].innerHTML = changes.length ? changes.map(c => `
+    <tr class="${supClass(c.sup)}" style="${supStyle(c.sup)}">
+      <td>${esc(r.Name)}</td><td>${fmtDate(parseYMD(c.date))}</td>
+      <td>${sh(c.base)}</td><td><strong>${sh(c.shift)}</strong></td>
+      <td>${esc(c.sup)}${c.supChg ? ' 🔁' : ''}</td><td>${c.note ? '📝 ' + esc(c.note) : ''}</td></tr>`).join('')
+    : '<tr><td colspan="6">No schedule changes this month</td></tr>';
+}
+
 function buildAgentSummary() {
   const box = $('agSumBody'), sel = $('agSumAgent');
   if (!box) return;
   wireAgSum();
-  if (!estData.length) { box.innerHTML = '<div class="empty" style="--c:#6c757d">Loading data...</div>'; return; }
+  if (!estData.length) { box.innerHTML = '<div class="empty" style="--c:#6c757d">Loading data...</div>'; if ($('agSumSchedule')) $('agSumSchedule').hidden = true; return; }
   const D = summaryData();
   agSumMonths = D.yms;
   /* Agent list (shares the choice of "My attendance") */
@@ -7251,6 +7347,7 @@ function buildAgentSummary() {
   if (!agSumSel.size) agSumSel.add(D.yms[D.yms.length - 1]);
   renderAgSumMonthPicker();
   renderKpiCards();
+  buildAgSumSchedule();
   const a = D.agents.find(x => x.name === sel.value);
   if (!a) { box.innerHTML = '<div class="my-lbl">Pick an agent to see their summary.</div>'; return; }
   try { localStorage.setItem(AGSUM_KEY, a.name); } catch (e) {}
