@@ -8270,12 +8270,12 @@ function ssGoTab(id) {
   window.scrollTo(0, 0);
 }
 let ssFullArgs = null;
-const ssClosed = new Set();      // agents whose monthly rows are hidden in the Summary QA / Metric Scorecard tables (all open by default)
+const ssOpen = new Set();      // agents whose monthly rows are shown in the Summary tables (all collapsed by default)
 document.addEventListener('click', e => {
   const h = e.target.closest('#ssQaTable tr.grp-head[data-k], #ssMcsTable tr.grp-head[data-k], #ssMetricTable tr.grp-head[data-k]');
   if (!h || !h.querySelector('.caret')) return;
-  const k = h.dataset.k, open = ssClosed.has(k);
-  open ? ssClosed.delete(k) : ssClosed.add(k);
+  const k = h.dataset.k, open = !ssOpen.has(k);
+  open ? ssOpen.add(k) : ssOpen.delete(k);
   h.classList.toggle('open', open);
   h.closest('table').querySelectorAll('tr[data-p]').forEach(tr => { if (tr.dataset.p === k) tr.hidden = !open; });
 });
@@ -8311,7 +8311,7 @@ function ssFullQa(yms, sup, q) {
   /* Several months ticked: each agent row is the average for all the months, with one row per month underneath (click the agent to hide / show them) */
   const moGroups = g => { const m = new Map(); g.items.forEach(x => { const k = x.date.slice(0, 7); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])); };
   table.tBodies[0].innerHTML = list.length ? list.map((g, n) => {
-    const key = 'qa|' + normName(g.analyst), mos = multi ? moGroups(g) : [], split = mos.length > 1, open = !ssClosed.has(key), st = supStyle(g.supervisor);
+    const key = 'qa|' + normName(g.analyst), mos = multi ? moGroups(g) : [], split = mos.length > 1, open = ssOpen.has(key), st = supStyle(g.supervisor);
     return `<tr class="grp-head qa-agent sup-row${split && open ? ' open' : ''}" data-k="${esc(key)}" style="${st}"${split ? ' title="Click to show / hide the monthly scores"' : ''}><td>${split ? '<span class="caret"></span>' : ''}<span class="rank">${n + 1}.</span> ${esc(g.analyst)}</td>${scoreTd(g.avg)}<td>${g.items.length}</td><td>${esc(g.supervisor)}</td></tr>`
       + (split ? mos.map(([ym, items]) => `<tr class="qa-month${moClass(ym)}" data-p="${esc(key)}" style="${st}"${open ? '' : ' hidden'}><td>${esc(qaYmLabel(ym))}</td>${scoreTd(avgOf(items))}<td>${items.length}</td><td>${esc(g.supervisor)}</td></tr>`).join('') : '');
   }).join('')
@@ -8359,7 +8359,7 @@ function ssFullMetric(yms, sup, q) {
   const moRank = m => { const t = Date.parse(m + ' 1, 2000'); return isNaN(t) ? months.indexOf(m) : t; };
   const monthRows = r => labels.length > 1 ? inMonth.filter(p => normName(p[I.agent]) === normName(r[I.agent])).sort((a, b) => moRank(a[I.month]) - moRank(b[I.month])) : [];
   table.tBodies[0].innerHTML = rows.length ? rows.map((r, n) => {
-    const sc2 = supOf(r), st = supStyle(sc2), key = 'mt|' + normName(r[I.agent]), mr = monthRows(r), split = mr.length > 1, open = !ssClosed.has(key);
+    const sc2 = supOf(r), st = supStyle(sc2), key = 'mt|' + normName(r[I.agent]), mr = monthRows(r), split = mr.length > 1, open = ssOpen.has(key);
     return `<tr class="${supClass(sc2)}${split ? ' grp-head' : ''}${split && open ? ' open' : ''}" data-k="${esc(key)}" style="${st}"${split ? ' title="Click to show / hide the monthly scores"' : ''}>` + cols.map(i => cell(r, i, `${split ? '<span class="caret"></span>' : ''}<span class="rank">${n + 1}.</span> ${esc(r[I.agent])}${tagOf(r)}`)).join('') + '</tr>'
       + (split ? mr.map(m => `<tr class="mt-month${moClass(m[I.month])}" data-p="${esc(key)}" style="${st}"${open ? '' : ' hidden'}>` + cols.map(i => cell(m, i, esc(m[I.month] || '—'))).join('') + '</tr>').join('') : '');
   }).join('') : `<tr><td colspan="${cols.length || 1}">No agents found</td></tr>`;
@@ -8383,7 +8383,7 @@ function ssFullMcs(yms, sup, q) {
   const moRank = m => { const t = Date.parse(m + ' 1, 2000'); return isNaN(t) ? months.indexOf(m) : t; };
   const monthRows = r => labels.length > 1 && I.month >= 0 ? picked.filter(p => normName(p[I.agent]) === normName(r[I.agent])).sort((a, b) => moRank(a[I.month]) - moRank(b[I.month])) : [];
   table.tBodies[0].innerHTML = rows.length ? rows.map(r => {
-    const s2 = supOf(r), key = 'mcs|' + normName(r[I.agent]), mr = monthRows(r), split = mr.length > 1, open = !ssClosed.has(key), st = supStyle(s2);
+    const s2 = supOf(r), key = 'mcs|' + normName(r[I.agent]), mr = monthRows(r), split = mr.length > 1, open = ssOpen.has(key), st = supStyle(s2);
     const cells = (x, label) => mcsCols.map(i => {
       if (i === I.agent) return `<td>${label}</td>`;
       const b = i === I.sup ? '' : mcsBand(mcsHeads[i], x[i], x._n);
