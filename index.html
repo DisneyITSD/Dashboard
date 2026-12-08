@@ -4070,6 +4070,25 @@ function openAnnouncement(key) {
   card.scrollIntoView({ block: 'center', behavior: 'smooth' });
   card.classList.remove('ann-flash'); void card.offsetWidth; card.classList.add('ann-flash');
 }
+/* Audience of a sheet announcement: the "Audience" column of the announcements tab (form question: All / Agents / Supervisors).
+   Blank or unrecognised = everyone, so older announcements without the column keep showing everywhere.
+   index_Agent shows Agents + All; the supervisor files show Supervisors + All. */
+function annAudienceRaw(a) {
+  const k = Object.keys(a || {}).find(x => /^audience/i.test(String(x).trim()));
+  return k ? String(a[k] || '').trim() : '';
+}
+function annAudience(a) {
+  const v = annAudienceRaw(a).toLowerCase();
+  if (!v || /\ball\b|everyone|both/.test(v)) return { agents: true, sups: true };
+  const r = { agents: /agent/.test(v), sups: /supervis|team lead|\btl\b|manager/.test(v) };
+  return (r.agents || r.sups) ? r : { agents: true, sups: true };
+}
+/* Team of a sheet announcement: the "Team" column (form question: All teams / a supervisor's name; several names separated by commas).
+   Blank or "All" = every team. */
+function annTeamRaw(a) {
+  const k = Object.keys(a || {}).find(x => /^team/i.test(String(x).trim()));
+  return k ? String(a[k] || '').trim() : annAudienceRaw(a);      // one combined "Audience" question (supervisor's name / For All / For Supervisors Only) works as the team too
+}
 function buildAnnouncementsTab() {
   const today = ymd(estNow());
   const pri = $('annPriority').value;
@@ -4077,7 +4096,7 @@ function buildAnnouncementsTab() {
   const q = up($('annSearch').value);
 
   const rows = announcementList.filter(a => {
-    if (!(a['Announcement Title'] || '').trim()) return false;
+    if (!(a['Announcement Title'] || '').trim() || !annAudience(a).sups) return false;
     const start = normalizeDate(a['Start Date']), end = normalizeDate(a['End Date']);
     const active = (!start || start <= today) && (!end || end >= today);
     const hay = up(`${a['Announcement Title']} ${a['Announcement Message']} ${a['Posted By']}`);
@@ -4104,7 +4123,7 @@ function buildAnnouncementsTab() {
     return `<div class="group" data-ann="${esc(annKey(a))}" style="--c:${color};${expired ? 'opacity:.6' : ''}">
       <div class="group-title" style="margin-bottom:2px">${icon} ${esc(a['Announcement Title'])}
         ${expired ? '<span style="color:#6c757d;font-weight:400;font-size:12px"> (expired)</span>' : ''}</div>
-      <div style="font-size:12px;color:#6c757d;margin-bottom:8px">📅 ${period}</div>
+      <div style="font-size:12px;color:#6c757d;margin-bottom:8px">📅 ${period}${annAudienceRaw(a) ? ` · 👥 ${esc(annAudienceRaw(a))}` : ''}${annTeamRaw(a) && annTeamRaw(a) !== annAudienceRaw(a) ? ` · 🏷 Team: ${esc(annTeamRaw(a))}` : ''}</div>
       <div style="white-space:pre-wrap;color:#333">${esc(a['Announcement Message'])}</div>
       <div style="margin-top:8px;font-size:12px;color:#6c757d">👤 ${esc(a['Posted By'])}${stamp ? ` · 🕒 Posted ${stamp}` : ''}</div>
     </div>`;
@@ -4119,7 +4138,7 @@ function renderDashAnnouncements() {
   const today = ymd(estNow());
   const rank = p => p.includes('High') ? 0 : p.includes('Reminder') ? 1 : 2;
   const list = announcementList.filter(a => {
-    if (!(a['Announcement Title'] || '').trim()) return false;
+    if (!(a['Announcement Title'] || '').trim() || !annAudience(a).sups) return false;
     const st = normalizeDate(a['Start Date']), en = normalizeDate(a['End Date']);
     return (!st || st <= today) && (!en || en >= today);
   }).sort((a, b) => rank(a.Priority || '') - rank(b.Priority || '') || new Date(b.Timestamp) - new Date(a.Timestamp));
