@@ -1282,6 +1282,11 @@ html[data-theme=dark] #dataUpdateNote .du-name{color:#cfdcff}
 html[data-theme=dark] #ssMcsTable td.kc-good{background:#12301b!important;color:#86efac}
 html[data-theme=dark] #ssMcsTable td.kc-mid{background:#3a2a12!important;color:#fdba74}
 html[data-theme=dark] #ssMcsTable td.kc-low{background:#3b1519!important;color:#fca5a5}
+/* Dark theme: the Summary tables' name column (sticky cell and agent rows) had a white / light-blue background under light-blue text */
+html[data-theme=dark] #ssMcsTable th:first-child,html[data-theme=dark] #ssMcsTable td:first-child{background:var(--surface)}
+html[data-theme=dark] #ssMetricTable tr.grp-head td:first-child,html[data-theme=dark] #ssMcsTable tr.grp-head td:first-child,html[data-theme=dark] #ssQaTable tr.grp-head td:first-child{background:#18233a;color:#c7d6ff}
+html[data-theme=dark] #ssQaTable tr.qa-month td:first-child{background:#141b27}
+html[data-theme=dark] #ssQaTable tr.qa-audit td:first-child{color:#aab4c4}
 .ss-full{margin-bottom:6px}
 .ss-full .schedule-container{height:960px;max-height:none}   /* header + at least 20 agent rows (about 43px each) */
 #scoreSumTab > .panel > .schedule-container{height:1040px;max-height:none}   /* current month table: header + at least 20 agent rows (48px each) */
