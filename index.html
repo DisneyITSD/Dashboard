@@ -159,7 +159,7 @@ li.sup-h:first-child{margin-top:0}
 
 /* ---------- Tables ---------- */
 table{width:100%;border-collapse:collapse}
-th,td{padding:8px;border:0;border-bottom:1px solid var(--line)}
+th,td{padding:8px;border:1px solid var(--line)}
 th{text-align:left;background:#fff;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;transition:.2s}
 th::after{content:' \2195';opacity:0;font-size:11px;transition:.2s}
 th:hover::after{opacity:1}
@@ -248,6 +248,8 @@ html[data-theme=dark] #agSumQa tr.qa-audit td:first-child{color:#aab4c4}
 .trk-title{font-size:18px;font-weight:700;color:var(--navy);margin-right:8px}
 .trk-title small{font-size:13px;font-weight:400;color:var(--muted)}
 .trk-grid{border-collapse:separate;border-spacing:0}
+.trk-grid{border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.trk-grid th,.trk-grid td{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .trk-grid th,.trk-grid td{padding:6px 4px;text-align:center;font-size:12px;white-space:nowrap}
 .trk-grid th:first-child,.trk-grid td:first-child{position:sticky;left:0;z-index:2;background:#fff;text-align:left;min-width:170px;padding-left:10px}
 .trk-grid thead th:first-child{z-index:12}
@@ -589,6 +591,25 @@ html[data-theme=dark] .qq-crit.no b{color:#f87171}
 #qaScoreTab .qs-btns button{font-size:15px;padding:8px 14px}
 #qaScoreTab .qs-empty{padding:20px;color:var(--muted,#6b7280)}
 #qaScoreTab .qs-warn{padding:10px 14px;background:#fff7ed;color:#9a3412;font-size:13px;border-bottom:1px solid var(--line,#e5e7eb)}
+/* Attendance tracker cards: pointing at one shows its details in a floating panel (click still expands it in place) */
+.card-pop{position:fixed;z-index:900;box-sizing:border-box;min-width:240px;max-width:min(420px,calc(100vw - 16px));max-height:440px;overflow:auto;padding:10px 14px 12px;background:var(--surface,#fff);color:var(--ink,#111827);border:1px solid var(--line,#e5e7eb);border-top:3px solid var(--cp-c,#2f5bea);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.18);font-size:12.5px;line-height:1.6;text-align:left}
+.card-pop[hidden]{display:none}
+.card-pop .cp-h{margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line,#e5e7eb);font-weight:700;font-size:13px}
+.card-pop .cp-b>div{padding:3px 0;border-bottom:1px dashed var(--line,#e5e7eb)}
+.card-pop .cp-b>div:last-child{border-bottom:0}
+.card-pop .cp-f{margin-top:8px;padding-top:6px;border-top:1px solid var(--line,#e5e7eb);color:var(--muted,#6b7280);font-size:11px}
+/* Tracker card details: "Name · N days" over a bordered grid of dates */
+.trk-ag{margin:0 0 12px}.trk-ag:last-child{margin-bottom:0}
+.trk-ag-h{margin:0 0 3px;font-size:13px;color:var(--ink,#111827)}
+table.trk-dates{width:auto;border-collapse:collapse;table-layout:auto}
+table.trk-dates td{font-family:inherit;font-variant-numeric:tabular-nums;min-width:54px;padding:2px 8px;border:1px solid var(--ink,#111827);background:transparent;text-align:right;white-space:nowrap;font-size:12.5px;line-height:1.5}
+table.trk-dates td.e{border:0}
+.trk-tl{margin:0 0 16px}.trk-tl:last-child{margin-bottom:0}
+.trk-tl-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding:3px 0 4px;border-bottom:2px solid var(--sc,#6c757d);color:var(--navy,#1d3557);font-size:13px;font-weight:700}
+.trk-tl-h span{display:inline-flex;align-items:center}
+.trk-tl-h span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sc,#6c757d);margin-right:7px;flex:none}
+.trk-tl-h small{color:var(--muted,#6b7280);font-size:11px;font-weight:500;white-space:nowrap}
+.card-pop .cp-b>.trk-tl,.card-pop .cp-b>.trk-ag{padding:0;border-bottom:0}
 </style>
 <script>(function(){try{var m=localStorage.getItem('ditsc_theme')||'system';document.documentElement.dataset.theme=(m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light'}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
@@ -7484,14 +7505,31 @@ function trackerCardsHtml(rows, monthOf) {
     if (!hits[i].has(r.Name)) hits[i].set(r.Name, []);
     hits[i].get(r.Name).push(x.date);
   })));
-  const dl = d => parseYMD(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const dg = d => { const t = parseYMD(d); return t.getDate() + '-' + t.toLocaleDateString('en-US', { month: 'short' }); };
+  /* dates in a bordered grid, oldest first, filled top to bottom then left to right: 3 rows (4 columns across once there are more than 12 days) */
+  const dateGrid = ds => {
+    const a = [...ds].sort(), n = a.length, R = n <= 12 ? Math.min(n, 3) : Math.ceil(n / 4), C = Math.ceil(n / R);
+    let h = '<table class="trk-dates"><tbody>';
+    for (let r = 0; r < R; r++) { h += '<tr>'; for (let c = 0; c < C; c++) { const i = c * R + r; h += i < n ? `<td>${dg(a[i])}</td>` : '<td class="e"></td>'; } h += '</tr>'; }
+    return h + '</tbody></table>';
+  };
+  const supOf = new Map(rows.map(r => [r.Name, r.Supervisor || 'Unassigned']));      // each agent's team lead, as the grid below groups them
   return TRK_CARDS.map((c, i) => {
     const list = [...hits[i].entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
     const days = list.reduce((t, e) => t + e[1].length, 0);
+    /* grouped per team lead (A–Z, Unassigned last); inside each, the agents with the most days first */
+    const tls = new Map();
+    list.forEach(e => { const t = supOf.get(e[0]) || 'Unassigned'; if (!tls.has(t)) tls.set(t, []); tls.get(t).push(e); });
+    const tlOrder = [...tls.keys()].sort((a, b) => (a === 'Unassigned') - (b === 'Unassigned') || a.localeCompare(b));
+    const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
     const details = list.length
-      ? list.map(([n, ds]) => `<div><strong>${esc(n)}</strong> · ${ds.length} day${ds.length === 1 ? '' : 's'}<br><small>${ds.map(dl).join(', ')}</small></div>`).join('')
+      ? tlOrder.map(t => {
+          const es = tls.get(t), td = es.reduce((s, e) => s + e[1].length, 0);
+          return `<div class="trk-tl" style="--sc:${(t !== 'Unassigned' && supColor(t)) || '#6c757d'}"><div class="trk-tl-h"><span>${esc(t)}</span><small>${plural(es.length, 'agent')} · ${plural(td, 'day')}</small></div>`
+            + es.map(([n, ds]) => `<div class="trk-ag"><div class="trk-ag-h">${esc(n)} · ${plural(ds.length, 'day')}</div>${dateGrid(ds)}</div>`).join('') + '</div>';
+        }).join('')
       : '<div>None in this period</div>';
-    return `<div class="card" style="--c:${c[1]};cursor:pointer" onclick="toggleDetails(this)" title="Click to see who and which days"><h3>${c[0]}</h3><div class="value">${days}</div><div class="pct">${list.length} agent${list.length === 1 ? '' : 's'}</div><div class="details" hidden>${details}</div></div>`;
+    return `<div class="card" style="--c:${c[1]};cursor:pointer" onclick="toggleDetails(this)"><h3>${c[0]}</h3><div class="value">${days}</div><div class="pct">${list.length} agent${list.length === 1 ? '' : 's'}</div><div class="details" hidden>${details}</div></div>`;
   }).join('');
 }
 
@@ -9263,5 +9301,66 @@ function qsCopy() {
 </script>
 <div class="ag-bg" id="agDrawerBg" onclick="agDrawerClose()" hidden></div>
 <aside class="ag-drawer" id="agDrawer" role="dialog" aria-modal="true" aria-labelledby="agDrawerTitle" hidden></aside>
+<script>
+/* Attendance tracker tab only: hover a summary card to show its details dropdown in a floating panel while the pointer is on it (mouse/trackpad only; touch keeps tap-to-expand) */
+(function cardHover() {
+  if (!window.matchMedia || !matchMedia('(hover: hover)').matches) return;
+  let pop = null, cur = null, showT = 0, hideT = 0, watchT = 0;
+  const detailsOf = c => c && c.querySelector(':scope > .details');
+  const ensure = () => {
+    if (!pop) {
+      pop = document.createElement('div'); pop.className = 'card-pop'; pop.hidden = true;
+      pop.addEventListener('mouseenter', () => clearTimeout(hideT));
+      pop.addEventListener('mouseleave', () => schedHide());
+    }
+    const host = document.fullscreenElement || document.body;          // presentation mode is full screen: the panel must live inside it to be seen
+    if (pop.parentNode !== host) host.appendChild(pop);
+    return pop;
+  };
+  function hide() {
+    clearTimeout(showT); clearTimeout(hideT); clearInterval(watchT); cur = null;
+    if (pop) pop.hidden = true;
+  }
+  function schedHide() { clearTimeout(hideT); hideT = setTimeout(hide, 180); }
+  function show(card) {
+    const d = detailsOf(card);
+    if (!d || !d.hidden || !card.isConnected || !card.offsetParent) return;      // already expanded, or not on screen
+    const p = ensure(); cur = card;
+    p.textContent = '';
+    const h = card.querySelector('h3'), body = document.createElement('div');
+    if (h) { const t = document.createElement('div'); t.className = 'cp-h'; t.textContent = h.textContent.trim(); p.appendChild(t); }
+    body.className = 'cp-b'; body.innerHTML = d.innerHTML; p.appendChild(body);
+    const f = document.createElement('div'); f.className = 'cp-f'; f.textContent = 'Click the card to keep this open'; p.appendChild(f);
+    p.style.setProperty('--cp-c', getComputedStyle(card).getPropertyValue('--c').trim() || '#2f5bea');
+    p.scrollTop = 0; p.style.maxHeight = ''; p.style.minWidth = Math.max(240, Math.round(card.getBoundingClientRect().width)) + 'px'; p.hidden = false;
+    const r = card.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    const below = vh - r.bottom - 10, above = r.top - 10, ph = Math.min(p.scrollHeight, 440);
+    const down = ph <= below || below >= above, room = Math.max(120, Math.min(440, down ? below : above));
+    p.style.maxHeight = room + 'px';
+    const h2 = Math.min(p.offsetHeight, room), w = p.offsetWidth;
+    p.style.left = Math.max(8, Math.min(r.left, vw - w - 8)) + 'px';
+    p.style.top = (down ? r.bottom - 2 : r.top - h2 + 2) + 'px';             // overlaps the card edge slightly so the pointer can travel into the panel
+    clearInterval(watchT); watchT = setInterval(() => { if (!cur || !cur.isConnected || !cur.offsetParent) hide(); }, 700);   // the dashboard rebuilds cards on refresh
+  }
+  document.addEventListener('mouseover', e => {
+    const c = e.target.closest && e.target.closest('#trackerCards .card');
+    if (!c || !detailsOf(c)) return;
+    clearTimeout(hideT);
+    if (c === cur && pop && !pop.hidden) return;
+    clearTimeout(showT); showT = setTimeout(() => show(c), 140);
+  });
+  document.addEventListener('mouseout', e => {
+    const c = e.target.closest && e.target.closest('#trackerCards .card');
+    if (!c || !detailsOf(c)) return;
+    const to = e.relatedTarget;
+    if (to && (c.contains(to) || (pop && pop.contains(to)))) return;
+    clearTimeout(showT); schedHide();
+  });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#trackerCards .card') && !(pop && pop.contains(e.target))) hide(); }, true);
+  document.addEventListener('scroll', e => { if (pop && !pop.hidden && !(e.target instanceof Node && pop.contains(e.target))) hide(); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  document.addEventListener('fullscreenchange', hide);
+})();
+</script>
 </body>
 </html>
