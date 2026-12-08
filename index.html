@@ -1464,7 +1464,6 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
 </header>
 
 <div id="statusBanner" class="note red" hidden></div>
-<div id="highAnnouncements" class="note red" style="white-space:pre-wrap" hidden></div>
 <details class="kpi-card" id="kpiCard" hidden></details>
 <div id="dataUpdateNote" role="status" hidden></div>
 
@@ -3596,7 +3595,6 @@ const TAB_RENDERERS = {
 
 function renderAll() {
   loadSup();
-  renderHighAnnouncements();
   renderDashAnnouncements();
   runLookup();
   if (activeTab !== 'lookupTab') TAB_RENDERERS[activeTab]?.();
@@ -4121,22 +4119,6 @@ function renderDashAnnouncements() {
     x.addEventListener('click', () => openAnnouncement(x.dataset.ann));
     x.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAnnouncement(x.dataset.ann); } });
   });
-}
-
-function renderHighAnnouncements() {
-  const today = ymd(estNow());
-  const high = announcementList.filter(a => {
-    if (!(a['Announcement Title'] || '').trim() || !(a.Priority || '').includes('High')) return false;
-    const s = normalizeDate(a['Start Date']), e = normalizeDate(a['End Date']);
-    return (!s || s <= today) && (!e || e >= today);
-  });
-  const el = $('highAnnouncements');
-  el.hidden = !high.length;
-  el.innerHTML = high.map(a => {
-    const ts = fmtStamp(a.Timestamp);
-    return `🔴 ${ts ? `<small style="opacity:.75">${ts}</small> - ` : ''}` +
-           `<strong>${esc(a['Announcement Title'])}</strong> -- ${esc(a['Announcement Message'])}`;
-  }).join('<br>');
 }
 
 /* =====================================================================
