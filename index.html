@@ -1350,7 +1350,9 @@ table.col-fixed td{overflow:hidden;text-overflow:ellipsis}
 .ss-full{margin-bottom:6px}
 .ss-full .schedule-container{height:960px;max-height:none}   /* header + at least 20 agent rows (about 43px each) */
 #scoreSumTab > .panel > .schedule-container{height:1040px;max-height:none}   /* current month table: header + at least 20 agent rows (48px each) */
-.ss-tools .msel-panel.tbl-cols{max-height:340px;overflow:auto}
+.ss-tools .msel-panel.tbl-cols{left:0;right:auto;max-height:min(70vh,460px);overflow:auto}
+.ss-tools .msel-panel{max-width:calc(100vw - 24px);min-width:min(260px,calc(100vw - 24px))}
+.ss-tools .msel-panel label{white-space:normal;line-height:1.3}
 .ss-full th{cursor:pointer}
 .sum-h .sum-link{margin-left:auto;font-size:12px;font-weight:600;padding:3px 12px;border:1px solid var(--line,#d1d5db);border-radius:999px;background:transparent;color:var(--blue,#1e88e5);cursor:pointer}
 .sum-h .sum-link:hover{background:rgba(30,136,229,.12)}
@@ -9631,6 +9633,23 @@ function qsCopy() {
     const h = e.target.closest && e.target.closest('.trk-tl-h, .trk-ag-h');
     if (h && h.closest(IN)) { e.preventDefault(); toggle(h); }
   });
+})();
+</script>
+<script>
+/* Column pickers (Summary tabs): keep the dropdown fully on screen - it opens from the left edge of its button, or from the right edge when there is no room, and is nudged in if it would still stick out. */
+(function () {
+  const fit = p => {
+    if (p.hidden) return;
+    p.style.transform = ''; p.style.left = '0'; p.style.right = 'auto';
+    let r = p.getBoundingClientRect();
+    if (r.right > innerWidth - 8) { p.style.left = 'auto'; p.style.right = '0'; r = p.getBoundingClientRect(); }
+    if (r.left < 8) p.style.transform = 'translateX(' + (8 - r.left) + 'px)';
+    else if (r.right > innerWidth - 8) p.style.transform = 'translateX(' + (innerWidth - 8 - r.right) + 'px)';
+  };
+  const panels = [...document.querySelectorAll('.ss-tools .msel-panel')];
+  const mo = new MutationObserver(recs => recs.forEach(x => fit(x.target)));
+  panels.forEach(p => mo.observe(p, { attributes: true, attributeFilter: ['hidden'] }));
+  addEventListener('resize', () => panels.forEach(fit));
 })();
 </script>
 </body>
