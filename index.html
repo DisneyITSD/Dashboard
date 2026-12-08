@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DITSC L1 English - Dashboard</title>
+<title>DITSC L1 - Operation Center</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://docs.google.com" crossorigin>
@@ -1287,15 +1287,11 @@ html[data-theme=dark] #ssMcsTable th:first-child,html[data-theme=dark] #ssMcsTab
 html[data-theme=dark] #ssMetricTable tr.grp-head td:first-child,html[data-theme=dark] #ssMcsTable tr.grp-head td:first-child,html[data-theme=dark] #ssQaTable tr.grp-head td:first-child{background:#18233a;color:#c7d6ff}
 html[data-theme=dark] #ssQaTable tr.qa-month td:first-child{background:#141b27}
 html[data-theme=dark] #ssQaTable tr.qa-audit td:first-child{color:#aab4c4}
-/* Summary tables: monthly rows get the same month colours as the Quality Assurance / Metric Scorecard / Stack Ranking pages */
-#ssMcsTable tr[class*="mo-"] td:first-child,#ssMetricTable tr[class*="mo-"] td:first-child,#ssQaTable tr[class*="mo-"] td:first-child{background:color-mix(in srgb,var(--mc) 14%,#fff);box-shadow:inset 5px 0 0 var(--mc),1px 0 0 var(--line);color:inherit}
-html[data-theme=dark] #ssMcsTable tr[class*="mo-"] td:first-child,html[data-theme=dark] #ssMetricTable tr[class*="mo-"] td:first-child,html[data-theme=dark] #ssQaTable tr[class*="mo-"] td:first-child{background:color-mix(in srgb,var(--mc) 22%,var(--surface))}
-#ssMcsTable tr[class*="mo-"] td:not(.sc-good):not(.sc-mid):not(.sc-low):not(.nodata),#ssMetricTable tr[class*="mo-"] td:not(.sc-good):not(.sc-mid):not(.sc-low):not(.nodata),#ssQaTable tr[class*="mo-"] td:not(.sc-good):not(.sc-mid):not(.sc-low):not(.nodata){background:color-mix(in srgb,var(--mc) 14%,#fff)}
-html[data-theme=dark] #ssMcsTable tr[class*="mo-"] td:not(.sc-good):not(.sc-mid):not(.sc-low):not(.nodata),html[data-theme=dark] #ssMetricTable tr[class*="mo-"] td:not(.sc-good):not(.sc-mid):not(.sc-low):not(.nodata),html[data-theme=dark] #ssQaTable tr[class*="mo-"] td:not(.sc-good):not(.sc-mid):not(.sc-low):not(.nodata){background:color-mix(in srgb,var(--mc) 22%,var(--surface))}
-#ssQaTable tr[class*="mo-"] td.qa-score{background:color-mix(in srgb,var(--mc) 14%,#fff)!important}
-html[data-theme=dark] #ssQaTable tr[class*="mo-"] td.qa-score{background:color-mix(in srgb,var(--mc) 22%,var(--surface))!important}
-#ssMetricTable tr[class*="mo-"] td:not(.nodata){background:color-mix(in srgb,var(--mc) 14%,#fff)!important}
-html[data-theme=dark] #ssMetricTable tr[class*="mo-"] td:not(.nodata){background:color-mix(in srgb,var(--mc) 22%,var(--surface))!important}
+/* Summary tables: monthly rows are plain, subtle sub-rows under each agent (neutral grey rail, indented muted month label, score colours kept) */
+#ssQaTable tr[data-p] td:first-child,#ssMcsTable tr[data-p] td:first-child,#ssMetricTable tr[data-p] td:first-child{padding-left:46px;font-weight:500;color:#475569;background:#f8fafc;box-shadow:inset 3px 0 0 #cbd5e1,1px 0 0 var(--line)}
+#ssQaTable tr[data-p] td:not(:first-child),#ssMcsTable tr[data-p] td:not(:first-child),#ssMetricTable tr[data-p] td:not(:first-child){font-weight:500}
+#ssQaTable tr[data-p],#ssMcsTable tr[data-p],#ssMetricTable tr[data-p]{font-size:.96em}
+html[data-theme=dark] #ssQaTable tr[data-p] td:first-child,html[data-theme=dark] #ssMcsTable tr[data-p] td:first-child,html[data-theme=dark] #ssMetricTable tr[data-p] td:first-child{background:#141b27;color:#aab4c4;box-shadow:inset 3px 0 0 #334155,1px 0 0 var(--line)}
 .ss-full{margin-bottom:6px}
 .ss-full .schedule-container{height:960px;max-height:none}   /* header + at least 20 agent rows (about 43px each) */
 #scoreSumTab > .panel > .schedule-container{height:1040px;max-height:none}   /* current month table: header + at least 20 agent rows (48px each) */
@@ -2961,7 +2957,7 @@ function syncTeamButtons() {
   document.querySelectorAll('.team-seg button').forEach(b => { const on = b.dataset.team === curTeam; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const l = $('teamLbl'); if (l) l.textContent = TEAM_LABEL[curTeam] || '';
   const st = $('teamSubtitle'); if (st) st.textContent = curTeam;
-  document.title = 'DITSC L1 English - ' + curTeam + ' Dashboard';
+  document.title = 'DITSC L1 - Operation Center';
 }
 function setTeam(t) {
   if (t === curTeam) return;
