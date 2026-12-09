@@ -3825,6 +3825,30 @@ function bySup(items, render) {
    OVERTIME  ("Overtime" tab: Agent Name | Shift Date | OT Start | OT End | OT Hours | Type)
    Shift Date = the day the shift STARTED. Times are EST. One row per overtime.
    ===================================================================== */
+/* Break columns of the Overtime tab: Break 1 | Lunch | Break 2 | Break 3, each a range like "03:45 AM - 04:00 AM" (EST) */
+function otBrkParse(v) {
+  const p = clean(v).split(/\s*[-\u2013\u2014]\s*|\s+to\s+/i);
+  if (p.length < 2) return null;
+  const a = parseLoliClock(p[0]), b = parseLoliClock(p[1]);
+  return a == null || b == null || a === b ? null : { t: a, len: (b - a + 1440) % 1440 };
+}
+function otBrks(r, c) {
+  const out = [];
+  [['b1', 'Break 1', 'b'], ['lu', 'Lunch', 'l'], ['b2', 'Break 2', 'b'], ['b3', 'Break 3', 'b']].forEach(([key, label, kind]) => {
+    if (c[key] == null || c[key] < 0) return;
+    const x = otBrkParse(r[c[key]]); if (x) out.push({ ...x, label, kind });
+  });
+  return out;
+}
+/* Break lines for the overtime box in the monthly view; off = 1 when the overtime itself falls on the next calendar day */
+function otBrkHtml(x, ph, off) {
+  if (!x.brks || !x.brks.length || x.start == null) return '';
+  return x.brks.map(k => {
+    const day = off + Math.floor((x.start + ((k.t - x.start + 1440) % 1440)) / 1440);
+    const rng = ph ? phRange(addDays(x.date, day), k.t, k.len) : formatTimeRange(toHHMM(k.t), k.len);
+    return `<small>${k.kind === 'l' ? '\U0001F37D\uFE0F' : '\u2615'} ${esc(k.label)}: ${esc(rng)}</small>`;
+  }).join('');
+}
 const otSecs = v => {
   const s = utSecs(v); if (s != null) return s;
   const t = clean(v); return /^\d+(\.\d+)?$/.test(t) ? Math.round(parseFloat(t) * 3600) : null;      // "2:00:00" or a plain number of hours
@@ -3835,7 +3859,8 @@ function otRows(incTx) {
                               && r.some(x => /\bot\b|overtime/i.test(clean(x))));
   if (h < 0) return [];
   const f = re => rows[h].findIndex(x => re.test(clean(x)));
-  const c = { name: f(/agent/i), date: f(/date/i), start: f(/\bstart\b/i), end: f(/\bend\b/i), hrs: f(/hour|duration/i), type: f(/\btype\b/i) };
+  const c = { name: f(/agent/i), date: f(/date/i), start: f(/\bstart\b/i), end: f(/\bend\b/i), hrs: f(/hour|duration/i), type: f(/\btype\b/i),
+             b1: f(/break\s*1/i), lu: f(/lunch/i), b2: f(/break\s*2/i), b3: f(/break\s*3/i) };
   const out = [];
   rows.slice(h + 1).forEach(r => {
     const name = clean(r[c.name]), date = parseLoliDate(r[c.date]);
@@ -3845,7 +3870,7 @@ function otRows(incTx) {
     let secs = s != null && e != null && s !== e ? ((e - s + 1440) % 1440) * 60 : null;      // the Start - End window wins; the OT Hours cell is only used when a time is missing
     if (secs == null && c.hrs >= 0) secs = otSecs(r[c.hrs]);
     if (!secs) return;
-    out.push({ name, date, start: s, secs, type: c.type >= 0 ? clean(r[c.type]) : '' });
+    out.push({ name, date, start: s, secs, type: c.type >= 0 ? clean(r[c.type]) : '', brks: otBrks(r, c) });
   });
   return out.sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
 }
@@ -3862,6 +3887,19 @@ function otWindow(o) {
   const startAbs = (otDayNum(o.date) + off) * 1440 + o.start;
   return { off, startAbs, endAbs: startAbs + Math.round(o.secs / 60) };
 }
+/* Overtime breaks as absolute minutes (same scale as otWindow) */
+function otBrkAbs(o, startAbs) {
+  return (o.brks || []).map(k => { const a = startAbs + ((k.t - o.start + 1440) % 1440); return { ...k, a, b: a + k.len }; });
+}
+const otBrkDay = (o, k, off) => off + Math.floor((o.start + ((k.t - o.start + 1440) % 1440)) / 1440);
+/* The overtime break running at absolute minute nowAbs (EST + PH text), or the next one starting within `soon` minutes */
+function otBreakAt(o, nowAbs, soon) {
+  const w = otWindow(o); if (!w) return null;
+  const k = otBrkAbs(o, w.startAbs).find(x => soon ? x.a > nowAbs && x.a <= nowAbs + soon && x.a < w.endAbs : x.a <= nowAbs && nowAbs < x.b);
+  if (!k) return null;
+  const ph = phRange(addDays(o.date, otBrkDay(o, k, w.off)), k.t, k.len);
+  return { ...k, time: formatTimeRange(toHHMM(k.t), k.len), start: fmtAMPM(toHHMM(k.t)), ph, phStart: phTime(addDays(o.date, otBrkDay(o, k, w.off)), k.t) };
+}
 const otMapBuild = () => {
   const m = new Map();
   otRows().forEach(x => { const k = normName(x.name) + '|' + x.date; const e = m.get(k) || { secs: 0, rows: [] }; e.secs += x.secs; e.rows.push(x); m.set(k, e); });
@@ -3874,7 +3912,7 @@ function otCalHtml(map, name, date, ph) {
   const lines = o.rows.map(x => {
     const w = otWindow(x), dur = Math.round(x.secs / 60);
     const rng = w ? (ph ? phRange(addDays(x.date, w.off), x.start, dur) + ' PH' : formatTimeRange(toHHMM(x.start), dur) + ' EST') : '';
-    return rng || x.type ? `<small>${esc([rng, x.type].filter(Boolean).join(' · '))}</small>` : '';
+    return (rng || x.type ? `<small>${esc([rng, x.type].filter(Boolean).join(' · '))}</small>` : '') + otBrkHtml(x, ph, w ? w.off : 0);
   }).join('');
   return `<div class="cal-ot"><div><span>⏱ Overtime</span><b>${fmtHrs(o.secs / 3600)}</b></div>${lines}</div>`;
 }
@@ -4048,7 +4086,13 @@ function runLookupRaw() {
     if (ex) { if (!ex.ot) { ex.ot = true; otN++; } return; }
     if (pto.some(x => normName(x.name) === k) || calledOff.some(x => normName(x.name) === k)) return;
     const ti = txAt(o.name, txDay(date, mins));
-    w.push({ name: r0 ? r0.Name : o.name, sup, type: 'working', ot: true, tx: ti && ti.to === curTeam ? ti.from : '' }); otN++;
+    const ob = otBreakAt(o, otDayNum(date) * 1440 + mins), nm = r0 ? r0.Name : o.name;      // overtime break / lunch running right now
+    w.push({ name: nm, sup, type: ob ? (ob.kind === 'l' ? 'lunch' : 'break') : 'working', ot: true, tx: ti && ti.to === curTeam ? ti.from : '' }); otN++;
+    if (ob) (ob.kind === 'l' ? l : b).push({ name: nm, sup, time: ob.time, ph: ob.ph });
+    else {
+      const nx = otBreakAt(o, otDayNum(date) * 1440 + mins, 30);      // next overtime break / lunch within 30 minutes
+      if (nx) (nx.kind === 'l' ? upLunches : upBreaks).push({ name: nm, sup, time: nx.start, ph: nx.phStart });
+    }
   });
 
   const total = w.length + pto.length + calledOff.length;
@@ -4469,7 +4513,7 @@ function phoneSlotsRaw(date, step = 15) {
   });
   /* Overtime: an agent whose overtime covers the interval is on shift and active on phones (counted once, in the team they are on at that minute) */
   const pKeys = new Set(estData.map(r => normName(r.Name)));
-  const otWins = otRows(true).map(o => ({ o, w: otWindow(o) })).filter(x => x.w && pKeys.has(normName(x.o.name))
+  const otWins = otRows(true).map(o => { const w = otWindow(o); return { o, w, bk: w ? otBrkAbs(o, w.startAbs) : [] }; }).filter(x => x.w && pKeys.has(normName(x.o.name))
     && !recFor(ptoList, x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
   const slots = [];
   for (let m = 0; m < 1440; m += step) {
@@ -4487,9 +4531,13 @@ function phoneSlotsRaw(date, step = 15) {
         away.add(p.name);
       });
     });
-    otWins.forEach(({ o, w }) => {
+    otWins.forEach(({ o, w, bk }) => {
       const k = normName(o.name);
-      if (w.startAbs <= at && at < w.endAbs && !here.has(k) && inTeamAt(o.name, at)) { here.add(k); onShift++; otNames.push(o.name); }
+      if (w.startAbs <= at && at < w.endAbs && !here.has(k) && inTeamAt(o.name, at)) {
+        here.add(k); onShift++; otNames.push(o.name);
+        const kb = bk.find(x => x.a < at + step && x.b > at);      // overtime break / lunch overlapping this interval: not available on the phones
+        if (kb) { (kb.kind === 'l' ? lu : br).push(o.name); away.add(o.name); }
+      }
     });
     const byName = (a, b) => a.localeCompare(b);
     slots.push({ time: toHHMM(m), expected, onShift, br: br.sort(byName), lu: lu.sort(byName), lx: lx.sort(byName),
@@ -5072,7 +5120,9 @@ function buildRecordTable(kind) {
     const d = normalizeDate(r['EST Date']), sheet = String(r.Supervisor ?? '').trim();
     const a = findAgent(r.Name), row = a ? (d ? rowFor(a, d) : a) : null;
     const sp = d ? supAt(r.Name, d, sheet || row?.Supervisor || '') : (sheet || row?.Supervisor || '');   // history for that date wins
-    const o = sp === sheet && sheet ? r : { ...r, Supervisor: sp };
+    let o = sp === sheet && sheet ? r : { ...r, Supervisor: sp };
+    /* Shift Time (Called Off): the dashboard's own schedule for that agent and day wins. The sheet's value comes from a formula over Schedule By Date, which only updates after the day ends, so it can be stale; it stays as the fallback. */
+    if (kind === 'att' && a && d) { const sh = shiftFor(a, d); if (parseShift(sh)) o = { ...o, 'Shift Time': sh }; }
     if (!te) return o;
     const a2 = recActual(r, te);
     return { ...o, 'Actual Login': a2.login, 'Actual Logout': a2.logout };
