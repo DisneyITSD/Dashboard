@@ -2706,7 +2706,7 @@ document.querySelectorAll('[data-tab]').forEach(el =>
 function showTabFromHash() {
   const id = location.hash.slice(1);
   const p = id && document.getElementById(id);
-  if (p && p.classList.contains('tab-panel') && id !== activeTab) showTab(id);
+  if (p && p.classList.contains('tab-panel') && (id !== activeTab || p.hidden)) showTab(id);
 }
 window.addEventListener('hashchange', showTabFromHash);
 
