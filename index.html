@@ -4825,7 +4825,7 @@ function buildScheduleView() {
   const otTip = o => o.rows.map(x => { const w = otWindow(x), dur = Math.round(x.secs / 60); return 'Overtime ' + fmtHrs(x.secs / 3600) + (w ? ' · ' + (isPH ? phRange(addDays(x.date, w.off), x.start, dur) + ' PH' : formatTimeRange(toHHMM(x.start), dur) + ' EST') : ''); }).join('; ');
   $('scheduleTable').tBodies[0].innerHTML = rows.map(({ r, shift, html, cat, ot, otB }) => `
     <tr class="${supClass(r.Supervisor)} ${cat === 'OFF' ? 'roster-off' : ''}" style="${supStyle(r.Supervisor)}">
-      <td>${esc(r.Name)}${ot ? `<span class="ot-badge" title="${esc(otTip(ot))}">OT</span>` : ''}${txDayHtml(r.Name, date)}${r.Note ? ` <span title="${esc(r.Note)}" style="cursor:help">📝</span><br><small style="opacity:.8">${esc(r.Note)}</small>` : ''}</td>
+      <td>${esc(r.Name)}${ot && cat !== 'OT' ? `<span class="ot-badge" title="${esc(otTip(ot))}">OT</span>` : ''}${txDayHtml(r.Name, date)}${r.Note ? ` <span title="${esc(r.Note)}" style="cursor:help">📝</span><br><small style="opacity:.8">${esc(r.Note)}</small>` : ''}</td>
       <td>${html}</td>
       <td>${cat === 'OT' ? esc(shift) : convertShiftRange(shift)}</td>
       <td>${cat === 'OT' ? esc(otB['Break 1'] || '') : isOff(shift) ? '' : formatTimeRange(r['Break 1'], 15)}</td>
