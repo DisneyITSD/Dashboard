@@ -955,9 +955,6 @@ html[data-theme=dark] .chip{background:#1b2740;border-color:#2c3c5c;color:#bcd0f
 html[data-theme=dark] .chip.bad{background:#2c1517;border-color:#7f1d1d;color:#fca5a5}
 html[data-theme=dark] tbody tr:hover{background:#1b2331}
 html[data-theme=dark] tr.roster-off td{background:#131a25;color:#6f7b8f}
-/* an OFF agent who is on overtime keeps a readable Overtime cell */
-tr.roster-off td.ot-cell{color:#5b21b6;font-style:normal}
-html[data-theme=dark] tr.roster-off td.ot-cell{color:#c4b5fd}
 html[data-theme=dark] td.sc-good{color:#4ade80!important}
 html[data-theme=dark] td.sc-mid{color:#fbbf24!important}
 html[data-theme=dark] td.sc-low{color:#f87171!important}
@@ -1692,7 +1689,6 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
             <th onclick="sortBy('schedule','Lactation 2')">🍼 Lactation Break 2</th>
             <th onclick="sortBy('schedule','Supervisor')">🧑‍💼 Supervisor</th>
             <th onclick="sortBy('schedule','Site')">📍 Site</th>
-            <th onclick="sortBy('schedule','OT')">⏱ Overtime</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -3841,7 +3837,7 @@ function otBrkHtml(x, ph, off) {
   return x.brks.map(k => {
     const day = off + Math.floor((x.start + ((k.t - x.start + 1440) % 1440)) / 1440);
     const rng = ph ? phRange(addDays(x.date, day), k.t, k.len) : formatTimeRange(toHHMM(k.t), k.len);
-    return `<small>${k.kind === 'l' ? '\U0001F37D\uFE0F' : '\u2615'} ${esc(k.label)}: ${esc(rng)}</small>`;
+    return `<small>${k.kind === 'l' ? '\u{1F37D}\uFE0F' : '\u2615'} ${esc(k.label)}: ${esc(rng)}</small>`;
   }).join('');
 }
 const otSecs = v => {
@@ -3854,7 +3850,7 @@ function otRows(incTx) {
                               && r.some(x => /\bot\b|overtime/i.test(clean(x))));
   if (h < 0) return [];
   const f = re => rows[h].findIndex(x => re.test(clean(x)));
-  const c = { name: f(/agent/i), date: f(/date/i), start: f(/\bstart\b/i), end: f(/\bend\b/i), hrs: f(/hour|duration/i), type: f(/\btype\b/i),
+  const c = { name: f(/agent/i), date: f(/date/i), start: f(/\bstart\b/i), end: f(/\bend\b/i), hrs: f(/hour|duration/i), type: f(/\btype\b/i), shift: f(/shift\s*time/i),
              b1: f(/break\s*1/i), lu: f(/lunch/i), b2: f(/break\s*2/i), b3: f(/break\s*3/i) };
   const out = [];
   rows.slice(h + 1).forEach(r => {
@@ -3865,7 +3861,7 @@ function otRows(incTx) {
     let secs = s != null && e != null && s !== e ? ((e - s + 1440) % 1440) * 60 : null;      // the Start - End window wins; the OT Hours cell is only used when a time is missing
     if (secs == null && c.hrs >= 0) secs = otSecs(r[c.hrs]);
     if (!secs) return;
-    out.push({ name, date, start: s, secs, type: c.type >= 0 ? clean(r[c.type]) : '', brks: otBrks(r, c) });
+    out.push({ name, date, start: s, secs, type: c.type >= 0 ? clean(r[c.type]) : '', shiftTime: c.shift >= 0 ? clean(r[c.shift]) : '', brks: otBrks(r, c) });
   });
   return out.sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
 }
@@ -4729,7 +4725,7 @@ function initPhoneSettings() {
    DAILY SCHEDULE
    ===================================================================== */
 /* Daily view status filter: tick boxes, several can be ticked at once; nothing ticked = All Statuses */
-const SCH_OT = '⏱ Overtime';      // extra filter option: agents with overtime that day, whatever their status
+const SCH_OT = 'Overtime';      // extra filter option: agents with overtime that day, whatever their status
 const schStatusSel = new Set();
 let schStatusWired = false, schStatusKey = '';
 function schStatusRender(dayRows) {
@@ -4753,7 +4749,7 @@ function schStatusRender(dayRows) {
     o.n++; info.set(x.label, o);
   });
   const otN = dayRows.filter(x => x.ot).length;
-  if (otN || schStatusSel.has(SCH_OT)) info.set(SCH_OT, { label: SCH_OT, icon: '', order: 100, n: otN });
+  if (otN || schStatusSel.has(SCH_OT)) info.set(SCH_OT, { label: SCH_OT, icon: '⏱', order: 9.5, n: otN });
   schStatusSel.forEach(l => { if (!info.has(l)) info.set(l, { label: l, icon: '', order: 50, n: 0 }); });      // a ticked status with nobody today stays listed so it can be unticked
   const opts = [...info.values()].sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
   const key = opts.map(o => o.label + ':' + o.n).join('|') + '#' + [...schStatusSel].sort().join('|');
@@ -4796,7 +4792,19 @@ function buildScheduleView() {
 
   /* Overtime on this shift date ("Overtime" tab): purple OT badge by the name + an Overtime column */
   const otMap = otMapBuild();
-  dayRows.forEach(x => { const o = otMap.get(normName(x.r.Name) + '|' + date); x.ot = o || null; x.otSecs = o ? o.secs : 0; });
+  dayRows.forEach(x => {
+    const o = otMap.get(normName(x.r.Name) + '|' + date); x.ot = o || null; x.otSecs = o ? o.secs : 0;
+    if (!o || x.cat !== 'OFF') return;                 // only an agent who is OFF that day turns into "Overtime"; a working agent keeps the normal status and just gets the OT badge
+    const og = o.rows.slice().sort((a, b) => (a.start ?? 0) - (b.start ?? 0))[0], w = otWindow(og);
+    const sp = (og.shiftTime || '').split(/\s*[-–—]\s*/).map(parseLoliClock);      // "Shift Time" column of the Overtime tab (e.g. 9:00 AM - 8:00 PM); falls back to OT Start - OT End
+    const p = sp.length === 2 && sp[0] != null && sp[1] != null ? sp : null;
+    const st = p ? p[0] : og.start, len = p ? (((p[1] - p[0]) + 1440) % 1440 || 1440) : Math.round(og.secs / 60);
+    x.cat = 'OT'; x.label = 'Overtime'; x.icon = '⏱'; x.rank = 3; x.order = 9.5;
+    x.html = badge({ color: '#7c3aed', icon: '⏱', label: 'Overtime' });
+    x.shift = st == null ? 'OFF' : (isPH ? phRange(addDays(og.date, w ? w.off : 0), st, len) : formatTimeRange(toHHMM(st), len));
+    x.otB = {};
+    (og.brks || []).forEach(k => { x.otB[k.label] = isPH ? phRange(addDays(og.date, og.start == null ? 0 : otBrkDay(og, k, w ? w.off : 0)), k.t, k.len) : formatTimeRange(toHHMM(k.t), k.len); });
+  });
 
   /* Status filter (tick one or more; nothing ticked = all). The options and the summary counts follow the other filters, not the status ticks */
   schStatusRender(dayRows);
@@ -4807,34 +4815,27 @@ function buildScheduleView() {
   rows.sort((a, b) => {
     if (!col) return a.rank - b.rank || String(a.r.Name || '').localeCompare(b.r.Name || '');
     if (col === 'STATUS') return dir * (a.order - b.order);
-    if (col === 'OT') return dir * (a.otSecs - b.otSecs);
     const key = x => String(col === 'SHIFT' ? x.shift : (x.r[col] || ''));
     return dir * key(a).localeCompare(key(b));
   });
 
   const counts = { WORKING: 0, PTO: 0, ATTENDANCE: 0, OFF: 0 };
-  dayRows.forEach(x => { counts[x.cat]++; if (x.half && x.cat === 'WORKING') counts.PTO++; });      // half-day PTO agents also count under Leaves
+  dayRows.forEach(x => { if (x.cat in counts) counts[x.cat]++; if (x.half && x.cat === 'WORKING') counts.PTO++; });      // OFF agents on overtime are counted in the Overtime box, not in OFF      // half-day PTO agents also count under Leaves
 
-  const otCell = o => o ? o.rows.map(x => {
-    const w = otWindow(x), dur = Math.round(x.secs / 60);
-    const rng = w ? (isPH ? phRange(addDays(x.date, w.off), x.start, dur) : formatTimeRange(toHHMM(x.start), dur)) : '';
-    return `<div><b>${esc(fmtHrs(x.secs / 3600))}</b>${rng ? ' · ' + esc(rng) : ''}${x.type ? `<br><small>${esc(x.type)}</small>` : ''}${otBrkHtml(x, isPH, w ? w.off : 0)}</div>`;
-  }).join('') : '';
   const otTip = o => o.rows.map(x => { const w = otWindow(x), dur = Math.round(x.secs / 60); return 'Overtime ' + fmtHrs(x.secs / 3600) + (w ? ' · ' + (isPH ? phRange(addDays(x.date, w.off), x.start, dur) + ' PH' : formatTimeRange(toHHMM(x.start), dur) + ' EST') : ''); }).join('; ');
-  $('scheduleTable').tBodies[0].innerHTML = rows.map(({ r, shift, html, cat, ot }) => `
+  $('scheduleTable').tBodies[0].innerHTML = rows.map(({ r, shift, html, cat, ot, otB }) => `
     <tr class="${supClass(r.Supervisor)} ${cat === 'OFF' ? 'roster-off' : ''}" style="${supStyle(r.Supervisor)}">
       <td>${esc(r.Name)}${ot ? `<span class="ot-badge" title="${esc(otTip(ot))}">OT</span>` : ''}${txDayHtml(r.Name, date)}${r.Note ? ` <span title="${esc(r.Note)}" style="cursor:help">📝</span><br><small style="opacity:.8">${esc(r.Note)}</small>` : ''}</td>
       <td>${html}</td>
-      <td>${convertShiftRange(shift)}</td>
-      <td>${isOff(shift) ? '' : formatTimeRange(r['Break 1'], 15)}</td>
-      <td>${isOff(shift) ? '' : formatTimeRange(r['Lunch'], 60)}</td>
-      <td>${isOff(shift) ? '' : formatTimeRange(r['Break 2'], 15)}</td>
-      <td>${isOff(shift) ? '' : formatTimeRange(r['Break 3'], 15)}</td>
+      <td>${cat === 'OT' ? esc(shift) : convertShiftRange(shift)}</td>
+      <td>${cat === 'OT' ? esc(otB['Break 1'] || '') : isOff(shift) ? '' : formatTimeRange(r['Break 1'], 15)}</td>
+      <td>${cat === 'OT' ? esc(otB['Lunch'] || '') : isOff(shift) ? '' : formatTimeRange(r['Lunch'], 60)}</td>
+      <td>${cat === 'OT' ? esc(otB['Break 2'] || '') : isOff(shift) ? '' : formatTimeRange(r['Break 2'], 15)}</td>
+      <td>${cat === 'OT' ? esc(otB['Break 3'] || '') : isOff(shift) ? '' : formatTimeRange(r['Break 3'], 15)}</td>
       <td>${isOff(shift) || !isLact(r.Name) ? '' : formatTimeRange(r['Lactation 1'], LACTATION_MIN)}</td>
       <td>${isOff(shift) || !isLact(r.Name) ? '' : formatTimeRange(r['Lactation 2'], LACTATION_MIN)}</td>
       <td>${esc(r.Supervisor)}</td>
       <td>${esc(r.Site || '')}</td>
-      <td class="ot-cell">${otCell(ot)}</td>
     </tr>`).join('');
 
   $('dvWorking').textContent = counts.WORKING;
