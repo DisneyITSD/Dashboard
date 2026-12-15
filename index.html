@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DITSC L1 - Operation Center</title>
+<title>DITSC L1 - Operations Center</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://docs.google.com" crossorigin>
@@ -1982,7 +1982,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     <button type="button" class="blue" id="trackerDownloadBtn" onclick="downloadTracker()">⬇ Download CSV</button>
     <button type="button" class="present-btn" onclick="togglePresent('trackerTab')" title="Full screen with larger text for the meeting (Esc to exit)">⛶ Full screen</button>
   </div>
-  <div class="stats sum-cards" id="trackerCards" style="margin:0 0 14px"></div>
+  <div class="stats sum-cards five" id="trackerCards" style="margin:0 0 14px"></div>
   <div class="trk-info" id="trackerLegend"></div>
   <div id="trackerBody"></div>
 </section>
@@ -7905,11 +7905,12 @@ document.addEventListener('keydown', e => {
   else if ((e.key === 'h' || e.key === 'H') && presentId && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) presentFilters();
 });
 
-/* Summary cards above the Attendance tracker: Called Off, Vacation Leave, Left Early and NCNS for the period, supervisor and search picked.
+/* Summary cards above the Attendance tracker: Called Off, Vacation Leave, Late, Left Early and NCNS for the period, supervisor and search picked.
    They count the same day results as the grid below (each agent-day once); click a card to see who and which days. */
 const TRK_CARDS = [
   ['🚫 Called Off', '#dc3545', x => x.kind === 'absent' && x.code !== 'NCNS'],
   ['🌴 Vacation Leave', '#17a2b8', x => x.kind === 'leave' && x.code === 'VL'],
+  ['⏰ Late', '#ff9800', x => x.kind === 'partial' && (x.code === 'LATE' || x.code === 'L/LE')],
   ['↘️ Left Early', '#9c27b0', x => x.kind === 'partial' && (x.code === 'LE' || x.code === 'L/LE' || /left early/i.test(x.reason || ''))],
   ['❌ NCNS', '#212529', x => x.kind === 'absent' && x.code === 'NCNS']
 ];
