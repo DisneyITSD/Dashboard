@@ -4882,7 +4882,7 @@ function calActualHtml(a, c, ph, r) {
   const need = what => !tagged || (what === 'log-in' ? late : what === 'log-out' ? early : true);
   /* The form is pre-filled with the EXPECTED log-in / log-out (the scheduled shift, in EST): an agent disputing the time is saying the schedule is the right one */
   const expPf = expDisputePf(a);
-  const dl = (what) => r && canDispute(a) && need(what) ? disputeLinkHtml(r.Name, c.estDate || c.date, c.sup || r.Supervisor, '🛠 Dispute', true, expPf.login ? (what === 'log-in' ? { login: expPf.login } : what === 'log-out' ? { logout: expPf.logout } : expPf) : (what === 'log-in' ? { login: hm(a.inTime) } : what === 'log-out' ? { logout: hm(a.outTime) } : {})).replace('title="Dispute the log-in / log-out for this day"', `title="Dispute the ${what} for this day"`).replace('title="Dispute the log-in / log-out time for this day"', `title="Dispute the ${what} for this day"`) : '';      // sits right next to the log-in / log-out it is about
+  const dl = (what) => r && !a.coLogin && canDispute(a) && need(what) ? disputeLinkHtml(r.Name, c.estDate || c.date, c.sup || r.Supervisor, '🛠 Dispute', true, expPf.login ? (what === 'log-in' ? { login: expPf.login } : what === 'log-out' ? { logout: expPf.logout } : expPf) : (what === 'log-in' ? { login: hm(a.inTime) } : what === 'log-out' ? { logout: hm(a.outTime) } : {})).replace('title="Dispute the log-in / log-out for this day"', `title="Dispute the ${what} for this day"`).replace('title="Dispute the log-in / log-out time for this day"', `title="Dispute the ${what} for this day"`) : '';      // sits right next to the log-in / log-out it is about
   if (a.autoNcns) return `<div class="cal-note cal-act">❌ No log-in / log-out (NCNS)${dl('log-in / log-out')}</div>`;
   if (!a.inTime && !a.outTime) return '';
   const date = c.estDate || c.date;
@@ -4892,7 +4892,8 @@ function calActualHtml(a, c, ph, r) {
   const zone = ph ? 'PH' : 'EST';
   return `<div class="cal-note cal-act">🟢 In: ${esc(show(a.inTime, inM, 0))}${a.inDisputed ? ' (disputed)' : ''}${dl('log-in')}</div>`
        + `<div class="cal-note cal-act">🔴 Out: ${esc(show(a.outTime, outM, outOff))}${a.outDisputed ? ' (disputed)' : ''}${a.outTime ? ' ' + zone : ''}${dl('log-out')}</div>`
-       + ((a.inDisputed || a.outDisputed) && a.disputedBy ? `<div class="cal-note cal-act">📝 Disputed by ${esc(a.disputedBy)}</div>` : '');
+       + ((a.inDisputed || a.outDisputed) && a.disputedBy ? `<div class="cal-note cal-act">📝 Disputed by ${esc(a.disputedBy)}</div>` : '')
+       + (a.coLogin ? `<div class="cal-note cal-act" style="color:#b45309;font-weight:600">⚠️ Logged in on a ${a.code === 'NCNS' ? 'NCNS' : 'Called Off'} day: check the Called Off tab</div>` : '');
 }
 
 /* Unavailable-time lines for one calendar day (Break, Lunch, Restroom, Project from the LBPRR sheet; date = EST shift date) */
@@ -4930,7 +4931,7 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
       ${c.shiftChg ? `<div class="cal-note">Was ${isOff(c.base) ? 'OFF' : convertShiftRange(c.base)}</div>` : ''}
       ${c.supChg ? `<div class="cal-note">Supervisor: ${esc(c.sup)}</div>` : ''}
       ${c.note ? `<div class="cal-note">📝 ${esc(c.note)}</div>` : ''}
-      ${canDispute(a) && !(a.autoNcns || a.inTime || a.outTime) ? disputeLinkHtml(r.Name, c.estDate || c.date, c.sup || r.Supervisor, '', false, expDisputePf(a)) : ''}${a.gapMin && !shortTimesText(r, c) ? shortDisputeLinkHtml(r.Name, c.estDate || c.date, c.sup || r.Supervisor, '') : ''}</div>`;
+      ${canDispute(a) && !(a.autoNcns || (!a.coLogin && (a.inTime || a.outTime))) ? disputeLinkHtml(r.Name, c.estDate || c.date, c.sup || r.Supervisor, '', false, expDisputePf(a)) : ''}${a.gapMin && !shortTimesText(r, c) ? shortDisputeLinkHtml(r.Name, c.estDate || c.date, c.sup || r.Supervisor, '') : ''}</div>`;
   }).join('');
   const sm = trackerSummary(est), nowD = ymd(estNow());
   /* Month totals for the card: restroom time from the LBPRR sheet, lost hours = Short hours time only */
@@ -7153,6 +7154,17 @@ function attendanceFor(r, date, today, idx, leeway = TRACKER_LATE_LEEWAY_MIN) { 
       /* A dispute cleared the lateness: count the day as present */
       const t = TRACKER_STATUS[ended ? 'present' : 'upcoming'];
       Object.assign(x, { kind: ended ? 'present' : 'upcoming', text: ended ? t.label : 'Ongoing', code: t.icon, icon: t.icon, reason: '' });
+    }
+  }
+  /* Called Off (or NCNS) day, but the LOLI Actual sheet has a log-in for that shift: show the real log-in / log-out for information only.
+     The day stays Called Off and nothing else changes (expected / worked hours, attendance %), so the Called Off tab can be checked and updated */
+  if (x.kind === 'absent' && p0 && !(x.inTime || x.outTime)) {
+    const lc = loliFor(r, date, eShift);
+    if (lc && lc.login != null) {
+      const endedC = shiftEnded(endShift, date, today);
+      x.coLogin = true;
+      x.inTime = loliClock(lc.login);
+      x.outTime = endedC && lc.logout != null && !loliOpen(r, lc) ? loliClock(lc.logout) : '';
     }
   }
   if (x.kind === 'partial' && !x.actual) {
