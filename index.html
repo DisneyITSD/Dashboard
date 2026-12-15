@@ -7131,6 +7131,7 @@ function attendanceFor(r, date, today, idx, leeway = TRACKER_LATE_LEEWAY_MIN) { 
   const rec = idx.att.get(normName(r.Name) + '|' + date);
 
   x.missed = 0;
+  x.missedSec = null;
   x.estimated = false;
   x.inTime = rec?.loginTime || '';
   x.outTime = rec?.logoutTime || '';
@@ -7208,7 +7209,7 @@ function attendanceFor(r, date, today, idx, leeway = TRACKER_LATE_LEEWAY_MIN) { 
       /* The card still tells what happened (tag, minutes missed, hours logged / logged out); the attendance % already has the cover applied */
       const rl = late > 0 ? late : 0;                   // no leeway for lateness: any minute late counts
       if (x.otCovered && (rl || earlyC || gapRaw)) {
-        x.cov = { icon: TRACKER_STATUS.partial.icon, missed: rl + earlyC + gapRaw, loggedHrs: rawLg, gapMin: gapRaw,
+        x.cov = { icon: TRACKER_STATUS.partial.icon, missedSec: null, missed: rl + earlyC + gapRaw, loggedHrs: rawLg, gapMin: gapRaw,
                   text: rl && earlyC ? 'Late / Left early' : rl ? 'Late' : earlyC ? 'Left early' : 'Short hours' };
       }
     }
@@ -7216,8 +7217,13 @@ function attendanceFor(r, date, today, idx, leeway = TRACKER_LATE_LEEWAY_MIN) { 
       const code = lateC && earlyC ? 'L/LE' : lateC ? 'LATE' : earlyC ? 'LE' : 'SH';
       const text = lateC && earlyC ? 'Late / Left early' : lateC ? 'Late' : earlyC ? 'Left early' : 'Short hours';
       x.missed = lateC + earlyC + gapC;
+      /* Exact missed time in SECONDS (nothing rounded): late and left-early are measured from the log-in / log-out seconds in the LOLI Actual sheet; short hours stay in whole minutes */
+      const sDiff = (a, b) => { let d = a - b; if (d > 43200) d -= 86400; if (d < -43200) d += 86400; return d; };
+      const lateS = lateC > 0 ? (x.inSec != null ? (sDiff(x.inSec, p0[0] * 60) > 0 ? sDiff(x.inSec, p0[0] * 60) : lateC * 60) : lateC * 60) : 0;
+      const earlyS = earlyC > 0 ? (x.outSec != null ? (sDiff(p0[1] * 60, x.outSec) > 0 ? sDiff(p0[1] * 60, x.outSec) : earlyC * 60) : earlyC * 60) : 0;
+      x.missedSec = lateS + earlyS + gapC * 60;
       Object.assign(x, { kind: 'partial', text, code, icon: TRACKER_STATUS.partial.icon,
-        reason: [lateC ? `Late ${lateC} min` : '', earlyC ? `Left early ${earlyC} min` : '', gapC ? `Logged out ${gapC} min during shift` : ''].filter(Boolean).join(' + ') });
+        reason: [lateC ? `Late ${fmtMissedSec(lateS)}` : '', earlyC ? `Left early ${fmtMissedSec(earlyS)}` : '', gapC ? `Logged out ${gapC} min during shift` : ''].filter(Boolean).join(' + ') });
     } else if (dsp && x.kind === 'partial') {
       /* A dispute cleared the lateness: count the day as present */
       const t = TRACKER_STATUS[ended ? 'present' : 'upcoming'];
@@ -7281,7 +7287,9 @@ const trackerPct = c => c.pct == null ? '—' : c.pct.toFixed(1) + '%';
 const trackerShort = c => c.shortMin ? fmtHrs(c.shortMin / 60) : '—';      // total short hours as h:mm
 
 /* "120 min missed" or "330 min missed (est. half shift)" */
-const missedText = x => x.missed ? `${x.missed} min missed${x.estimated ? ' (est. half shift)' : ''}` : '';
+/* seconds -> "18 sec", "1 min 18 sec" or "5 min" (exact, not rounded) */
+const fmtMissedSec = t => { const m = Math.floor(t / 60), r = t % 60; return m && r ? `${m} min ${r} sec` : m ? `${m} min` : `${r} sec`; };
+const missedText = x => x.missed ? `${x.missedSec != null ? fmtMissedSec(x.missedSec) : x.missed + ' min'} missed${x.estimated ? ' (est. half shift)' : ''}` : '';
 
 /* Hover text: only the actual log-in / log-out times (empty when there is no LOLI data for the day) */
 const fmtHrs = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
