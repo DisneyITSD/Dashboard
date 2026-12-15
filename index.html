@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DITSC L1 - Operations Center</title>
+<title>DITSC L1 - Operation Center</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://docs.google.com" crossorigin>
@@ -3382,25 +3382,11 @@ function wireAr() {
   });
 }
 
-function buildAutoRank() {
-  wireAr();
-  const body = $('arTable').tBodies[0], head = $('arTable').tHead;
-  $('arWrTop').textContent = AR_WR_TOP;
-  const nowD = estNow();
-  arMonths = Array.from({ length: nowD.getMonth() + 1 }, (_, i) => `${nowD.getFullYear()}-${pad(i + 1)}`);
-  if (!arSelInit) { arSel = new Set([arMonths[arMonths.length - 1]]); arSelInit = true; }
-  arSel = new Set([...arSel].filter(m => arMonths.includes(m)));
-  if (!arSel.size) arSel.add(arMonths[arMonths.length - 1]);
-  renderArMonthPicker();
-  const selYms = arMonths.filter(m => arSel.has(m));
-  if (!estData.length) {
-    head.innerHTML = ''; body.innerHTML = '<tr><td>Schedule data must be loaded first</td></tr>';
-    $('arMeta').innerHTML = ''; $('arPodium').innerHTML = ''; $('arRange').textContent = ''; $('arWarn').hidden = true; arRows = [];
-    return;
-  }
+/* The live Stack Ranking rows (points per measure, total) for the given months: used by the Overall Stack Ranking page and to fill the Stack Ranking tables in months the sheet does not have */
+function arCompute(selYms, missingCols) {
   const today = ymd(estNow());
   const idx = { pto: indexRecords(ptoList), att: indexAttendance(calledOffList, attTimeList) };
-  const mKeys = mcsHeads.map(mcsKey), missingCols = [];
+  const mKeys = mcsHeads.map(mcsKey);
   const addMissing = t => { if (!missingCols.includes(t)) missingCols.push(t); };
 
   /* The measures for a set of months: returns a function (agent) -> { v: values, attSheet, misN, misB } */
@@ -3452,7 +3438,7 @@ function buildAutoRank() {
     const mAttCol = metricHeads.findIndex(h => h.toLowerCase().trim() === 'attendance'), attSheetBy = new Map();
     if (mAttCol >= 0 && metricIdx.agent >= 0) {
       const lists = new Map();
-      metricRows.filter(r => metricIdx.month < 0 || yms.some(t => ssMonthMatches(r[metricIdx.month], t))).forEach(r => {
+      metricRows.filter(r => !r._live && (metricIdx.month < 0 || yms.some(t => ssMonthMatches(r[metricIdx.month], t)))).forEach(r => {
         const v = metricVal(r[mAttCol]); if (typeof v !== 'number' || v < 0 || v > AR_MAX.att) return;
         const k = normName(r[metricIdx.agent]); if (!lists.has(k)) lists.set(k, []); lists.get(k).push(v);
       });
@@ -3473,17 +3459,11 @@ function buildAutoRank() {
   const getAgg = arValues(selYms);
   const getMonths = selYms.length === 1 ? [[selYms[0], getAgg]] : selYms.map(m => [m, arValues([m])]);
 
-  /* Supervisor dropdown: filled from the agents (loadSup() does not list this page) */
-  const supSel = $('arSupervisor'), prevSup = supSel.value, sups = uniqueSupervisors().sort((a, b) => a.localeCompare(b));      // includes TLs that only appear in Roster By Date
-  if ([...supSel.options].map(o => o.value).join('\u0001') !== [ALL, ...sups].join('\u0001')) {
-    supSel.innerHTML = `<option>${ALL}</option>` + sups.map(x => `<option>${esc(x)}</option>`).join('');
-    if (sups.includes(prevSup)) supSel.value = prevSup;
-  }
-  const sup = supSel.value || ALL, q = up($('arSearch').value);
   /* Past months: the points already stored in the Stack Ranking tab (as your Excel scored them). The current month is calculated live. */
   const sCol = {}; [['att', 'attendance'], ['qa', 'call and ticket quality'], ['fcr', 'fcr'], ['wr', 'work rate'], ['mis', 'misroute rate'], ['total', 'total']].forEach(([c, h]) => { sCol[c] = metricHeads.findIndex(x => x.toLowerCase().trim() === h); });
   const sheetBy = new Map();
   if (metricIdx.agent >= 0 && metricIdx.month >= 0) metricRows.forEach(r => {
+    if (r._live) return;
     const ym = selYms.find(t => ssMonthMatches(r[metricIdx.month], t));
     if (!ym || arIsLive(ym)) return;
     const key = ym + '|' + normName(r[metricIdx.agent]);
@@ -3495,6 +3475,7 @@ function buildAutoRank() {
   /* Agents listed in the sheet for a past month but not on the current roster (e.g. left the team) still show for that month */
   const roster = estData.slice(), have0 = new Set(estData.map(r => normName(r.Name)));
   if (metricIdx.agent >= 0 && metricIdx.month >= 0) metricRows.forEach(r => {
+    if (r._live) return;
     const ym = selYms.find(t => ssMonthMatches(r[metricIdx.month], t)), nm = String(r[metricIdx.agent] ?? '').trim();
     if (!ym || arIsLive(ym) || !nm || have0.has(normName(nm))) return;
     have0.add(normName(nm)); roster.push({ Name: nm, Supervisor: (metricIdx.sup >= 0 ? r[metricIdx.sup] : '') || '', _stub: true });
@@ -3532,6 +3513,34 @@ function buildAutoRank() {
   });
 
   for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].months.some(mo => mo.total != null)) rows.splice(i, 1);   // an agent with no data in any ticked month is not listed
+  return rows;
+}
+
+function buildAutoRank() {
+  wireAr();
+  const body = $('arTable').tBodies[0], head = $('arTable').tHead;
+  $('arWrTop').textContent = AR_WR_TOP;
+  const nowD = estNow();
+  arMonths = Array.from({ length: nowD.getMonth() + 1 }, (_, i) => `${nowD.getFullYear()}-${pad(i + 1)}`);
+  if (!arSelInit) { arSel = new Set([arMonths[arMonths.length - 1]]); arSelInit = true; }
+  arSel = new Set([...arSel].filter(m => arMonths.includes(m)));
+  if (!arSel.size) arSel.add(arMonths[arMonths.length - 1]);
+  renderArMonthPicker();
+  const selYms = arMonths.filter(m => arSel.has(m));
+  if (!estData.length) {
+    head.innerHTML = ''; body.innerHTML = '<tr><td>Schedule data must be loaded first</td></tr>';
+    $('arMeta').innerHTML = ''; $('arPodium').innerHTML = ''; $('arRange').textContent = ''; $('arWarn').hidden = true; arRows = [];
+    return;
+  }
+  const missingCols = [];
+  let rows = arCompute(selYms, missingCols);
+  /* Supervisor dropdown: filled from the agents (loadSup() does not list this page) */
+  const supSel = $('arSupervisor'), prevSup = supSel.value, sups = uniqueSupervisors().sort((a, b) => a.localeCompare(b));      // includes TLs that only appear in Roster By Date
+  if ([...supSel.options].map(o => o.value).join('\u0001') !== [ALL, ...sups].join('\u0001')) {
+    supSel.innerHTML = `<option>${ALL}</option>` + sups.map(x => `<option>${esc(x)}</option>`).join('');
+    if (sups.includes(prevSup)) supSel.value = prevSup;
+  }
+  const sup = supSel.value || ALL, q = up($('arSearch').value);
   { const ags = fillAgentMulti('arAgent', rows.map(a => a.name), buildAutoRank, true);   // all agents start ticked: untick the ones to leave out, and the ranking below is recalculated among the agents left
     if (ags.size || ags.isNone) rows = rows.filter(a => ags.has(normName(a.name))); }
   /* Rank only the agents that have all five measures */
@@ -3605,6 +3614,41 @@ function buildAutoRank() {
   $('arWarn').hidden = !warn.length; $('arWarn').textContent = '⚠️ ' + warn.join(' ');
 }
 
+
+
+/* Stack Ranking tables (Summary page and Stack Ranking page): months with no stored row in the sheet tab (e.g. the current month)
+   are filled from the live calculation above, so the scores that already exist (attendance, QA, FCR, work rate, misroutes) show as points. A row stored in the sheet always wins. */
+let arLiveCache = { key: '', rows: [] };
+function arInjectLive() {
+  if (!metricHeads.length || metricIdx.agent < 0 || metricIdx.month < 0 || !estData.length) return;
+  const base = metricRows.filter(r => !r._live);
+  const nowD = estNow(), yms = Array.from({ length: nowD.getMonth() + 1 }, (_, i) => `${nowD.getFullYear()}-${pad(i + 1)}`).filter(arIsLive);
+  const key = [estData.length, qaList.length, base.length, mcsRows.length, ptoAllList.length, calledOffList.length, attTimeList.length, ymd(nowD), curTeam].join('|');
+  if (arLiveCache.key !== key) {
+    const I = metricIdx, H = metricHeads.map(h => h.toLowerCase().trim());
+    const col = n => H.indexOf(n);
+    const withYear = base.some(r => /\b20\d{2}\b/.test(r[I.month]));
+    const out = [];
+    yms.forEach(ym => {
+      const label = withYear || !base.length ? ssYmLabel(ym) : ssYmLabel(ym).split(' ')[0];
+      const have = new Set(base.filter(r => ssMonthMatches(r[I.month], ym)).map(r => normName(r[I.agent])));
+      arCompute([ym], []).forEach(a => {
+        if (a.total == null || have.has(normName(a.name))) return;
+        const row = metricHeads.map(() => '');
+        row[I.month] = label; row[I.agent] = a.name;
+        if (I.sup >= 0) row[I.sup] = a.sup === 'Unassigned' ? '' : a.sup;
+        [['attendance', 'att'], ['call and ticket quality', 'qa'], ['fcr', 'fcr'], ['work rate', 'wr'], ['misroute rate', 'mis']].forEach(([h, k]) => {
+          const c = col(h); if (c >= 0) row[c] = a.pts[k] == null ? 'No Data' : fmtPts(a.pts[k]);
+        });
+        if (I.total >= 0) row[I.total] = fmtPts(a.total);
+        row._live = true;
+        out.push(row);
+      });
+    });
+    arLiveCache = { key, rows: out };
+  }
+  metricRows = base.concat(arLiveCache.rows);
+}
 
 
 const TAB_RENDERERS = {
@@ -5980,6 +6024,7 @@ function perpShift(p, d, fn) {
 
 function buildMetric() {
   const table = $('metricTable');
+  arInjectLive();
   if (!metricHeads.length) {
     table.tHead.innerHTML = '';
     table.tBodies[0].innerHTML = '<tr><td>No performance stack ranking data loaded</td></tr>';
@@ -8991,6 +9036,7 @@ function ssFullQa(yms, sup, q) {
 
 function ssFullMetric(yms, sup, q) {
   const table = $('ssMetricTable'), meta = 'ssMetricMeta';
+  arInjectLive();
   if (!metricHeads.length) { table.tHead.innerHTML = ''; table.tBodies[0].innerHTML = '<tr><td>No performance stack ranking data loaded</td></tr>'; ssMeta(meta, [['👤 Agents', 0], ['📊 Average total', '—']]); return; }
   const I = metricIdx;
   const months = metricMonthList(), labels = months.filter(l => yms.some(t => ssMonthMatches(l, t)));
