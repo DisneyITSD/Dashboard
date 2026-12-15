@@ -3519,7 +3519,7 @@ function arCompute(selYms, missingCols) {
 function buildAutoRank() {
   wireAr();
   const body = $('arTable').tBodies[0], head = $('arTable').tHead;
-  $('arWrTop').textContent = AR_WR_TOP;
+  if ($('arWrTop')) $('arWrTop').textContent = AR_WR_TOP;      // the scoring table card is not on this page
   const nowD = estNow();
   arMonths = Array.from({ length: nowD.getMonth() + 1 }, (_, i) => `${nowD.getFullYear()}-${pad(i + 1)}`);
   if (!arSelInit) { arSel = new Set([arMonths[arMonths.length - 1]]); arSelInit = true; }
