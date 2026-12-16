@@ -2509,7 +2509,9 @@ function parseYMD(s) {
 const dayName = dateStr => DAYS[parseYMD(dateStr).getDay()];
 /* Optional "Start Date" column on the roster tabs (EST / PH). Every day BEFORE that date counts as OFF everywhere (attendance,
    stack ranking, coverage, daily / roster views), so a new hire's full schedule can be entered in advance. Blank = no restriction. */
-const beforeStart = (r, date) => !!(r && r.StartDate) && date < r.StartDate;
+/* Optional "End Date" column (last day worked, inclusive, e.g. a resignation): every day AFTER it also counts as OFF. Blank = no end. */
+const afterEnd = (r, date) => !!(r && r.EndDate) && date > r.EndDate;
+const notEmployed = (r, date) => (!!(r && r.StartDate) && date < r.StartDate) || afterEnd(r, date);
 
 const estNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
 
@@ -2851,6 +2853,7 @@ function normalizeScheduleRow(r) {
   WEEK.forEach(d => o[d] = normShift(r[d]));
   TIME_COLS.forEach(c => o[c] = normTime(r[c]));
   o.StartDate = normalizeDate(r['Start Date']);
+  o.EndDate = normalizeDate(r['End Date']);
   return o;
 }
 
@@ -2872,7 +2875,7 @@ function collapseSchedVersions(rows) {
     const vers = list.map((r, i) => ({ r, i })).sort((a, b) => (a.r.StartDate || '').localeCompare(b.r.StartDate || '') || a.i - b.i).map(x => x.r);
     const pick = d => { let v = null; vers.forEach(x => { if (!x.StartDate || x.StartDate <= d) v = x; }); return v || vers[0]; };
     const base = pick(today), starts = vers.map(x => x.StartDate).filter(Boolean);
-    out.push({ ...base, StartDate: vers[0].StartDate });
+    out.push({ ...base, StartDate: vers[0].StartDate, EndDate: vers[vers.length - 1].EndDate });   // End Date is read from the newest row
     const lo = vers[0].StartDate || add(starts[0], -400), hi = add(starts[starts.length - 1] > today ? starts[starts.length - 1] : today, 400);
     for (let d = lo; d <= hi; d = add(d, 1)) {
       const v = pick(d);
@@ -2993,6 +2996,7 @@ const HDR_ALIASES = (() => {
   add('Supervisor', 'Supervisor Name', 'Sup', 'Team Lead', 'TL', 'Manager', 'Leader');
   add('Date'); add('Shift');
   add('Start Date', 'StartDate', 'Starting Date', 'Start On');
+  add('End Date', 'EndDate', 'Ending Date', 'End On', 'Last Working Day', 'Resignation Date');
   add('Site', 'Work Site', 'Location', 'Work Location', 'Office');
   add('Team', 'Team Name', 'Skill', 'LOB', 'Line of Business', 'Queue', 'Campaign', 'Department');
   WEEK.forEach(d => add(d, d.slice(0, 3)));
@@ -3290,11 +3294,11 @@ function buildMisroutes() {
 const addDays = (dateStr, n) => { const d = parseYMD(dateStr); d.setDate(d.getDate() + n); return ymd(d); };
 const dailyFor = (r, date) => dailyMap.get(normName(r.Name) + '|' + date);
 
-const shiftFor = (r, date) => beforeStart(r, date) ? 'OFF' : (dailyFor(r, date)?.shift ?? r[dayName(date)]);
+const shiftFor = (r, date) => notEmployed(r, date) ? 'OFF' : (dailyFor(r, date)?.shift ?? r[dayName(date)]);
 
 function rowFor(r, date) {
   const row = rowForRaw(r, date);
-  return beforeStart(r, date) ? { ...row, [dayName(date)]: 'OFF' } : row;
+  return notEmployed(r, date) ? { ...row, [dayName(date)]: 'OFF' } : row;
 }
 function rowForRaw(r, date) {
   const d = dailyFor(r, date);
@@ -4850,7 +4854,7 @@ function buildScheduleView() {
   const siteByName = new Map(estData.filter(r => r.Site).map(r => [normName(r.Name), r.Site]));
 
   const dayRows = source
-    .map(r => isPH ? (beforeStart(r, date) ? { ...r, [day]: 'OFF' } : r) : rowFor(r, date))
+    .map(r => isPH ? (notEmployed(r, date) ? { ...r, [day]: 'OFF' } : r) : rowFor(r, date))
     .map(r => r.Site ? r : { ...r, Site: siteByName.get(normName(r.Name)) || dailyFor(r, date)?.site || '' })   // PH tab may have no Site column: borrow it from the EST roster
     .filter(r => (sup === ALL || r.Supervisor === sup) && (site === siteAll || r.Site === site) && (!q || up(r.Name).includes(q)))
     .map(r => ({ r, shift: r[day] || 'OFF', ...getAgentState(r, day, date) }));
@@ -5075,7 +5079,7 @@ function buildRosterView() {
   const data = estData.map(r => ({
     r,
     cells: rosterPhRemap(r, calc.map(date => {
-      const pre = beforeStart(r, date);
+      const pre = notEmployed(r, date);
       const base = pre ? 'OFF' : (r[dayName(date)] || 'OFF');
       const d = pre ? null : dailyFor(r, date);
       const shift = d ? d.shift : base;
@@ -7707,7 +7711,7 @@ function buildAgSumSchedule() {
   const calc = ph ? [addDays(days[0], -1), ...days, addDays(days[days.length - 1], 1)] : days;   // PH view needs the neighbouring EST days
   const idx = { pto: indexRecords(ptoList), att: indexAttendance(calledOffList, attTimeList) };
   const cells = rosterPhRemap(r, calc.map(date => {
-    const pre = beforeStart(r, date);
+    const pre = notEmployed(r, date);
     const base = pre ? 'OFF' : (r[dayName(date)] || 'OFF');
     const d = pre ? null : dailyFor(r, date);
     const shift = d ? d.shift : base;
