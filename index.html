@@ -2473,14 +2473,16 @@ const maskLeaveReason = r => HIDDEN_LEAVE_KEYS.some(k => up(r.Reason).includes(k
 
 /* Merge the PTO Form responses into the PTO tab rows. A form row is skipped when the PTO tab (or an earlier form row) already has that agent + date
    (same half, or a whole-day record), so nothing is counted twice once the PTO tab catches up. Blank / incomplete form rows are ignored. */
+/* A blank Duration (and no Half value) means Whole Day */
+const blankToWhole = r => (String(r.Duration ?? '').trim() || String(r.Half ?? '').trim()) ? r : { ...r, Duration: 'Whole Day' };
 function mergePtoForm(ptoRows, formRows) {
-  const out = ptoRows.slice(), seen = new Map();
+  const out = ptoRows.map(blankToWhole), seen = new Map();
   const add = r => { const k = normName(r.Name) + '|' + normalizeDate(r['EST Date']); (seen.get(k) || seen.set(k, new Set()).get(k)).add(halfSideOf(r)); };
   out.forEach(add);
   (formRows || []).forEach(f => {
     const name = String(f['Agent Name'] ?? f.Name ?? '').trim(), date = normalizeDate(String(f['EST Date'] ?? '').trim());
     if (!name || !date) return;
-    const row = { ...f, Name: name, 'EST Date': date, Duration: f.Duration || '', Reason: f.Reason || '', Source: 'PTO Form' };
+    const row = { ...f, Name: name, 'EST Date': date, Duration: String(f.Duration ?? '').trim() || 'Whole Day', Reason: f.Reason || '', Source: 'PTO Form' };
     const sides = seen.get(normName(name) + '|' + date);
     if (sides && (sides.has(0) || sides.has(halfSideOf(row)))) return;
     out.push(row); add(row);
