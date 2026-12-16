@@ -1934,7 +1934,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
 <details class="faq-q"><summary>Is there a grace period for being late?</summary><div class="faq-a">Yes. Up to 5 minutes late won’t be marked as Late. Starting at 6 minutes, the full late time will count.</div></details>
 <details class="faq-q"><summary>How are Called Off and NCNS counted?</summary><div class="faq-a">The day still counts as scheduled hours, but with 0 hours worked.</div></details>
 <details class="faq-q"><summary>Which days are not included?</summary><div class="faq-a">Scheduled OFF days, approved leaves, and future dates.</div></details>
-<details class="faq-q"><summary>Do short hours or overtime affect my score?</summary><div class="faq-a">No. They’re shown for reference only and don’t affect Attendance %.</div></details>
+<details class="faq-q"><summary>Do short hours or overtime affect my score?</summary><div class="faq-a">No. They’re shown for reference only and don’t affect Attendance %. A day showing 100.0% attendance is green, with any short hours highlighted in orange.</div></details>
 <details class="faq-q"><summary>Where do the log-in and log-out times come from?</summary><div class="faq-a">The times come from CXone. If a Late/Early Out entry or approved dispute exists, that will be used instead.</div></details>
 <details class="faq-q"><summary>What does the purple outline mean?</summary><div class="faq-a">It means the schedule for that day is different from the agent’s usual weekly schedule.</div></details>
 <details class="faq-q"><summary>How do I correct my log-in or log-out time?</summary><div class="faq-a">Submit a Log-in/Log-out dispute through the Dispute form right next to the Login time or Logout Time. Once approved, the updated time will replace the original time.</div></details>
@@ -6814,7 +6814,7 @@ const ATT_FAQ = [
   ['How is my attendance score calculated?', 'Attendance Score = Hours Worked ÷ Scheduled Hours'],
   ['What can lower my attendance score?', 'Being late, leaving early, calling off, or NCNS (No Call, No Show).'],
   ['How are Called Off and NCNS counted?', 'They count as 0 hours worked for that shift.'],
-  ['Do Short Hours affect my score?', 'No. Short Hours are shown on the calendar, but they do not lower your score.'],
+  ['Do Short Hours affect my score?', 'No. Short Hours are shown on the calendar, but they do not lower your score. A day showing 100.0% attendance is green, with any short hours highlighted in orange.'],
   ['Are Leave and Off days included?', 'No. Leave, Off days, and future scheduled days are not included in the calculation. ✅']
 ];
 function attFaq() {      // pop-up with the attendance FAQ; every question opens as a drop-down
