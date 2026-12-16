@@ -1480,6 +1480,8 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
       <div class="sm-label" role="presentation">Attendance</div>
       <a class="tab-btn" href="#attendanceFormTab" data-tab="attendanceFormTab" data-title="Attendance form" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/></svg><span>Attendance</span></a>
       <a class="tab-btn" href="#attendanceTimeFormTab" data-tab="attendanceTimeFormTab" data-title="Late / Left early time form" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Late / early time</span></a>
+      <div class="sm-label" role="presentation">Leave</div>
+      <a class="tab-btn" href="#ptoFormTab" data-tab="ptoFormTab" data-title="PTO form" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>PTO</span></a>
       <div class="sm-label" role="presentation">Disputes</div>
       <a class="tab-btn" href="#disputeFormTab" data-tab="disputeFormTab" data-title="Log-in / Log-out dispute form" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Log-in / log-out dispute</span></a>
       <div class="sm-label" role="presentation">Dashboard</div>
@@ -1759,6 +1761,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     <select id="ptoSupervisor" onchange="buildRecordTable('pto')"><option>All Supervisors</option></select>
     <button onclick="clearRecordDate('pto')">All Dates</button>
     <input type="text" id="ptoSearch" placeholder="🔍 Search Agent..." onkeyup="buildRecordTable('pto')">
+    <button class="blue" data-tab="ptoFormTab">+ Submit PTO</button>
   </div>
   <div class="panel">
     <h2>PTO List</h2>
@@ -2299,6 +2302,22 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
   </div>
 </section>
 
+<section class="tab-panel" id="ptoFormTab" hidden>
+  <div class="view-hint">🏖️ Add a PTO (leave) record to dashboard reporting: Whole Day, First Half or Second Half.<br>It appears on the PTO page and feeds the Attendance tracker, Schedule and Summary.</div>
+  <div class="note amber" style="padding:15px;box-shadow:var(--shadow)">
+    <h3 style="color:#b26a00">⚠️ Use this form only when needed</h3>
+    <p style="margin:0">
+      Dashboard PTO reporting comes from approved PTO records tracked in <b>SCOTT</b>. Use this form only if a PTO was approved outside of SCOTT,
+      was recently approved and is not yet on the dashboard, or is missing from dashboard reporting.
+      It updates <b>dashboard reporting only</b>; it does not create or change PTO records in SCOTT.
+    </p>
+    <p style="margin:10px 0 0">If a correction is needed after submitting, notify <b>Manilyn</b> so dashboard reporting stays accurate.</p>
+  </div>
+  <div class="panel">
+    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfuk7R2oLp9f3dazMwiQkHEX2n4eF09Zrei2W2O1dP8-xlCKQ/viewform?embedded=true" width="100%" height="1200"></iframe>
+  </div>
+</section>
+
 <section class="tab-panel" id="disputeFormTab" hidden>
   <div class="view-hint">🛠️ Dispute a late log-in or early log-out (e.g. computer / system issues).<br>Fill in <b>Submitted by</b> with the name of the person submitting, so the approver knows who raised it.<br>Once <b>Approved</b> (may take up to 24 hours to update), the disputed time replaces the actual time in Performance › Attendance tracker, Schedule &amp; coverage › Monthly view and the Summary.</div>
   <div class="note amber" style="padding:15px;box-shadow:var(--shadow)">
@@ -2401,6 +2420,11 @@ const MISROUTE_NEEDS_APPROVAL = true;
    Dates inside a row's From-To range use that supervisor; any other date uses the roster. Empty gid = find the tab by its name. */
 const ROSTER_HIST_GID = '';
 const ROSTER_HIST_URL = ROSTER_HIST_GID ? sheetUrl(ROSTER_HIST_GID) : `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Roster By Date')}`;
+/* ---------- PTO Form responses (read together with the PTO tab) ----------
+   Team leads submit the PTO form while the PTO tab is not yet updated. Those responses are merged into the PTO list so the agent is not tagged as missing.
+   Tab name: "PTO Form" (columns: Timestamp | Agent Name | EST Date | Duration | Reason). To read it by gid instead, put the gid below. */
+const PTO_FORM_GID = '163394855';
+const PTO_FORM_URL = PTO_FORM_GID ? sheetUrl(PTO_FORM_GID) : `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('PTO Form')}`;
 const URLS = {
   pto: sheetUrl(1297010746),
   calledOff: sheetUrl(2139820898),
@@ -2446,6 +2470,23 @@ const PTO_OTHER = { code: 'PTO', icon: '🏖️', color: '#17a2b8' };
    so every view (Leaves tab, dashboard, calendars, attendance) shows the same neutral label and the 🤱 icon never appears */
 const HIDDEN_LEAVE_KEYS = PTO_TYPES.find(t => t.code === 'ML').keys;
 const maskLeaveReason = r => HIDDEN_LEAVE_KEYS.some(k => up(r.Reason).includes(k)) ? { ...r, Reason: 'Leave' } : r;
+
+/* Merge the PTO Form responses into the PTO tab rows. A form row is skipped when the PTO tab (or an earlier form row) already has that agent + date
+   (same half, or a whole-day record), so nothing is counted twice once the PTO tab catches up. Blank / incomplete form rows are ignored. */
+function mergePtoForm(ptoRows, formRows) {
+  const out = ptoRows.slice(), seen = new Map();
+  const add = r => { const k = normName(r.Name) + '|' + normalizeDate(r['EST Date']); (seen.get(k) || seen.set(k, new Set()).get(k)).add(halfSideOf(r)); };
+  out.forEach(add);
+  (formRows || []).forEach(f => {
+    const name = String(f['Agent Name'] ?? f.Name ?? '').trim(), date = normalizeDate(String(f['EST Date'] ?? '').trim());
+    if (!name || !date) return;
+    const row = { ...f, Name: name, 'EST Date': date, Duration: f.Duration || '', Reason: f.Reason || '', Source: 'PTO Form' };
+    const sides = seen.get(normName(name) + '|' + date);
+    if (sides && (sides.has(0) || sides.has(halfSideOf(row)))) return;
+    out.push(row); add(row);
+  });
+  return out;
+}
 const ATT_OTHER = { code: 'CO', icon: '🚫', color: '#dc3545', label: 'Called Off' };
 
 /* =====================================================================
@@ -2591,14 +2632,17 @@ const moClass = s => { const i = moIdx(s); return i < 0 ? '' : ' mo-' + i; };
 const recFor = (list, name, date) =>
   list.find(x => normName(x.Name) === normName(name) && normalizeDate(x['EST Date']) === date);
 /* ---------- Half-day PTO ----------
-   PTO tab columns Duration (Full / Half) and Half (First half / Second half). Blank Duration = full-day PTO (unchanged).
+   PTO tab column Duration (or Half): Whole Day / First Half / Second Half. Blank = full-day PTO (unchanged).
    Shift Time stays the agent's full shift; the covered half is worked out from it:
    first half = shift start to the midpoint, second half = midpoint to shift end.
    Half-day rows are kept OUT of ptoList (so every full-day leave rule is untouched) and live in ptoHalfIdx / ptoAllList. */
 function halfSideOf(r) {
-  if (!/^HALF/.test(up(r && r.Duration))) return 0;
-  const h = up(r.Half);
-  return h.includes('SECOND') || /^2/.test(h) ? 2 : h.includes('FIRST') || /^1/.test(h) ? 1 : 0;
+  /* One column (header "Duration" or "Half") with: Whole Day / First Half / Second Half. The old two-column layout
+     (Duration = Half + Half = First half / Second half) is still understood. Whole / Full / blank = full-day PTO. */
+  const du = up(r && r.Duration), hf = up(r && r.Half);
+  if (/WHOLE|FULL/.test(du) || /WHOLE|FULL/.test(hf)) return 0;
+  const side = v => v.includes('SECOND') || /^2/.test(v) ? 2 : v.includes('FIRST') || /^1/.test(v) ? 1 : 0;
+  return side(du) || side(hf);
 }
 function setPtoRows(all) {
   ptoAllList = all;
@@ -2678,7 +2722,7 @@ function sortBy(view, col) {
    TABS
    ===================================================================== */
 /* Every form page opens as a pop-up over the page you are on (not as its own page) */
-const FORM_POPUP_TABS = new Set(['attendanceFormTab', 'attendanceTimeFormTab', 'disputeFormTab', 'announcementFormTab']);
+const FORM_POPUP_TABS = new Set(['attendanceFormTab', 'attendanceTimeFormTab', 'ptoFormTab', 'disputeFormTab', 'announcementFormTab']);
 function showTab(id) {
   if (FORM_POPUP_TABS.has(id)) {
     if (!document.querySelector('.tab-panel:not([hidden])')) showTab('lookupTab');      // opened straight from a link: show a page behind the pop-up
@@ -2774,6 +2818,8 @@ async function loadAttendance() {
     let loliRows, disputeRows, shortRows;
     disputeInfo = { rows: 0, pending: 0, rejected: 0, noStatus: false, error: '' };
     loliInfo = { rows: 0, agents: 0, error: '', sample: '', workDate: false };
+    let ptoFormErr = '';
+    const ptoFormP = fetchCSV(PTO_FORM_URL).catch(e => { ptoFormErr = e.message; return []; });   // if this tab fails, the PTO tab alone is used
     [ptoList, calledOffList, announcementList, attTimeList, loliRows, disputeRows, shortRows] = await Promise.all([
       loadSheet(URLS.pto),
       loadSheet(URLS.calledOff),
@@ -2783,6 +2829,8 @@ async function loadAttendance() {
       DISPUTE_GID ? fetchCSV(sheetUrl(DISPUTE_GID), { raw: true }).catch(e => { disputeInfo.error = e.message; return []; }) : Promise.resolve([]),
       SHORT_DISPUTE_GID ? fetchCSV(sheetUrl(SHORT_DISPUTE_GID), { raw: true }).catch(() => []) : Promise.resolve([])
     ]);
+    ptoList = mergePtoForm(ptoList, await ptoFormP);
+    loadErrors.ptoForm = ptoFormErr ? `Couldn't read the "PTO Form" tab (${ptoFormErr}) - only the PTO tab is used; check the tab name or set PTO_FORM_GID` : '';
     RAW.pto = ptoList.map(maskLeaveReason); RAW.co = calledOffList; RAW.at = attTimeList; applyTeamFilter();
     disputeIdx = buildDisputeIndex(disputeRows);
     shortIdx = buildShortIndex(shortRows);
@@ -5218,7 +5266,7 @@ function recActual(r, te) {
   };
 }
 const recordCell = (r, c) => {
-  if (c === 'Duration') { const s = halfSideOf(r); if (!s) return 'Full day'; const h = halfCalc(r, ''); return esc(`Half · ${s === 2 ? 'Second half' : 'First half'}`) + (h ? `<br><small>${esc(h.covText)}</small>` : ''); }
+  if (c === 'Duration') { const s = halfSideOf(r); if (!s) return 'Whole Day'; const h = halfCalc(r, ''); return esc(s === 2 ? 'Second Half' : 'First Half') + (h ? `<br><small>${esc(h.covText)}</small>` : ''); }
   if (c === 'Actual Login' || c === 'Actual Logout') return r[c] ? esc(r[c]) : '—';
   if (c !== 'Shift Time') return esc(r[c]);
   const v = String(r[c] ?? '').trim();
