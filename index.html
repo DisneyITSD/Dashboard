@@ -1019,6 +1019,8 @@ html[data-theme=dark] #metricTable tr[class*="mo-"] td:not(.nodata){background:c
 .sum-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
 .sum-grid3 .panel h3{font-size:13px;margin:0 0 8px}
 @media(max-width:900px){.sum-grid3{grid-template-columns:1fr}}
+#ssAttn{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+@media(max-width:900px){#ssAttn{grid-template-columns:1fr}}
 .attn{list-style:none;margin:0;padding:0}
 .attn li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .attn li small{color:var(--muted);display:block}
@@ -9224,7 +9226,7 @@ function buildScoreSummary() {
     .map(r => {
       const info = days.map(d => attendanceFor(r, d, today, idx)), c = trackerSummary(info);
       const qs = qaBy.get(normName(r.Name)) || [], total = totalBy.has(normName(r.Name)) ? totalBy.get(normName(r.Name)) : null;
-      return { name: r.Name, sup: r.Supervisor || 'Unassigned', c, att: c.pct, present: c.present, partial: c.partial, absent: c.absent, leave: c.leave, qa: ssAvg(qs), audits: qs.length, qsList: qs, total, rank: rankOf(total) };
+      return { name: r.Name, sup: r.Supervisor || 'Unassigned', c, att: c.pct, present: c.present, partial: c.partial, lateEarly: info.filter(x => ['LATE', 'LE', 'L/LE'].includes(x.code)).length, shortDays: info.filter(x => x.code === 'SH').length, shortMin: info.filter(x => x.code === 'SH').reduce((t, x) => t + (x.gapMin || 0), 0), absent: c.absent, leave: c.leave, qa: ssAvg(qs), audits: qs.length, qsList: qs, total, rank: rankOf(total) };
     });
 
   /* Range banner + headline cards (same cards as the agent file's Overview > Summary) */
@@ -9301,8 +9303,10 @@ function buildScoreSummary() {
   $('ssAttn').innerHTML =
     attn('⭐ Lowest QA', lowest(data.filter(a => a.qa != null), 'qa'), a => ssFmt(a.qa)) +
     attn('📊 Lowest attendance', lowest(data.filter(a => a.att != null), 'att'), a => ssFmt(a.att)) +
-    attn('⏰ Most late / left early', data.filter(a => a.partial > 0).sort((a, b) => b.partial - a.partial || a.name.localeCompare(b.name)).slice(0, 5),
-         a => a.partial + ' day' + (a.partial === 1 ? '' : 's'));
+    attn('⏰ Most late / left early', data.filter(a => a.lateEarly > 0).sort((a, b) => b.lateEarly - a.lateEarly || a.name.localeCompare(b.name)).slice(0, 5),
+         a => a.lateEarly + ' day' + (a.lateEarly === 1 ? '' : 's')) +
+    attn('⏱ Most short hours / lost hours', data.filter(a => a.shortDays > 0).sort((a, b) => b.shortDays - a.shortDays || b.shortMin - a.shortMin || a.name.localeCompare(b.name)).slice(0, 5),
+         a => a.shortDays + ' day' + (a.shortDays === 1 ? '' : 's') + ' · ' + (a.shortMin >= 60 ? Math.floor(a.shortMin / 60) + ' hr ' : '') + (a.shortMin % 60) + ' min');
 
   ssBuildFullTables(selYms, sup, q);
 
