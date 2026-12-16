@@ -7249,7 +7249,8 @@ function attendanceFor(r, date, today, idx, leeway = TRACKER_LATE_LEEWAY_MIN) { 
     const lateRaw = sheetLE && sheetLE.late != null ? sheetLE.late : act.login != null ? Math.max(0, clockDiff(act.login, p0[0])) : 0;
     const late = lateRaw > leeway ? lateRaw : 0;                      // leeway: up to N minutes late is ignored; beyond it the full minutes count
     const lateForgiven = lateRaw - late;                              // minutes late that were forgiven (also not treated as logged-out time)
-    const earlyAll = pending ? 0 : sheetLE && sheetLE.early != null ? sheetLE.early : act.logout != null ? Math.max(0, clockDiff(p0[1], act.logout)) : 0;
+    const lastMinute = act.logout != null && clockDiff(p0[1], act.logout) === 1;      // out during the last minute of the shift (8:59:xx on a 9:00 end) counts as on time
+    const earlyAll = pending || lastMinute ? 0 : sheetLE && sheetLE.early != null ? sheetLE.early : act.logout != null ? Math.max(0, clockDiff(p0[1], act.logout)) : 0;
     const early = ended || dsp?.logout != null ? earlyAll : 0;           // a final logout only counts once the shift is over
     /* Extra time logged AFTER the shift end (out at 8:15 PM on an 8:00 PM shift) covers the SHORT HOURS only (time logged out during the shift); lateness is never covered */
     const ext = ended && act.logout != null ? Math.max(0, clockDiff(act.logout, p0[1])) : 0;
