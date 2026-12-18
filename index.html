@@ -4141,6 +4141,7 @@ function runLookupRaw() {
   const time = toHHMM(mins);
 
   const w = [], b = [], l = [], pto = [], calledOff = [], upBreaks = [], upLunches = [];
+  let dupListed = 0;
 
   estData.forEach(r0 => {
     const r = rowFor(r0, date);
@@ -4153,21 +4154,32 @@ function runLookupRaw() {
        shift exists while last night's shift is still running. */
     const prevShift = parseShift(shiftFor(r, addDays(date, -1)));
     const overnight = prevShift && prevShift[1] < prevShift[0];
-    const p = [
+    /* Leave / Absent show EVERYONE with a record for the selected day (not only the agents whose shift is running at this minute).
+       The exception: while last night's overnight shift is still running, today's record waits and last night's record is used. */
+    const dayOn = !isOff(r[dayName(date)]);
+    const prevRunning = !!(overnight && mins < prevShift[1]);
+    const useDay = dayOn && !prevRunning;
+    let listed = false;      // agent already listed under Leave / Absent but still working part of the day (counted once in the % of team)
+    const p = (useDay ? recFor(ptoList, r.Name, date) : null) || [
       recFor(ptoList, r.Name, date),
       overnight ? recFor(ptoList, r.Name, addDays(date, -1)) : null
     ].find(x => x && isWithinShift(x, r));
 
-    /* Half-day PTO: on leave only while the covered half is running, otherwise the agent is treated as working */
-    const hp = p ? null : halfNow(r, date, mins, overnight);
+    /* Half-day PTO: listed all day; the agent counts as Working again outside the covered half */
+    const hpNow = p ? null : halfNow(r, date, mins, overnight);
+    const hpDay = (p || hpNow || !useDay) ? null : halfFor(r.Name, date, shiftFor(r, date));
+    const hp = hpNow || hpDay;
     if (p || hp) {
       pto.push({ name: r.Name, reason: p ? (p.Reason || 'Leave') : `${hp.reason} (½ day · ${hp.label})` });
-      return;
+      if (p || hpNow) return;
+      listed = true;
     }
-    const co = calledOffList.find(x => normName(x.Name) === normName(r.Name) && isWithinShift(x, r));
-    if (co && !hasLoggedIn(co, r)) {
-      calledOff.push({ name: r.Name, reason: co.Reason || 'No Reason Provided' });
-      return;
+    const coRec = (useDay ? recFor(calledOffList, r.Name, date) : null) || calledOffList.find(x => normName(x.Name) === normName(r.Name) && isWithinShift(x, r));
+    if (coRec) {
+      calledOff.push({ name: r.Name, reason: coRec.Reason || 'No Reason Provided' });
+      /* Not working right now: still absent / not started yet. Running Late who has already logged in stays in Working too. */
+      if (!isWithinShift(coRec, r) || !hasLoggedIn(coRec, r)) { if (listed) { listed = false; } return; }
+      listed = true;
     }
 
     const st = getStatus(r, date, time);
@@ -4181,6 +4193,7 @@ function runLookupRaw() {
     if (lt != null && lt > mins && lt <= mins + 30) upLunches.push({ name: r.Name, sup: r.Supervisor, time: fmtAMPM(toHHMM(lt)), ph: phTime(date, lt) });
 
     w.push({ name: r.Name, sup: r.Supervisor, type: st.toLowerCase(), tx: txFrom });
+    if (listed) dupListed++;
     if (st === 'Break') {
       const k = breakList(r).find(k => mins >= k.t && mins < k.t + k.len);
       b.push({ name: r.Name, sup: r.Supervisor, time: formatTimeRange(toHHMM(k.t), k.len), ph: phRange(date, k.t, k.len), lact: k.lact });
@@ -4206,7 +4219,7 @@ function runLookupRaw() {
     }
   });
 
-  const total = w.length + pto.length + calledOff.length;
+  const total = w.length + pto.length + calledOff.length - dupListed;
   const pct = n => (total ? ((n / total) * 100).toFixed(1) : 0) + '% of team';
   [['workingCount', 'staffingPercent', w.length], ['breakCount', 'breakPercent', b.length],
    ['lunchCount', 'lunchPercent', l.length], ['ptoCount', 'ptoPercent', pto.length],
