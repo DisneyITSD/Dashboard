@@ -11048,7 +11048,7 @@ html.xmas-off .xmas-deco *{animation:none!important}
     $('dpMonths').innerHTML = all.map(m => `<label style="display:block;white-space:nowrap"><input type="checkbox" value="${m}" ${months.has(m) ? 'checked' : ''}> ${label(m)}</label>`).join('') + '<p><button type="button" id="dpClear">All months</button></p>';
     $('dpMonthSum').textContent = (months.size === 0 ? 'All months' : months.size === 1 ? label([...months][0]) : months.size + ' months') + ' ▾';
     const inRange = x => mis || !months.size || months.has(monthOf(x));
-    const supOf = x => field(x, /^supervisor/i).trim();
+    const supOf = x => field(x, /supervisor/i).trim();
     const chosen = $('dpSup').value;
     const sups = [...new Set([chosen, ...items.filter(x => (x.gid === '1993477318') === mis).map(supOf)].filter(Boolean))].sort();
     $('dpSup').innerHTML = '<option value="">All supervisors</option>' + sups.map(n => `<option>${esc(n)}</option>`).join('');
@@ -11056,8 +11056,8 @@ html.xmas-off .xmas-deco *{animation:none!important}
     const list = items.filter(x => (!chosen || supOf(x) === chosen) && (x.gid === '1993477318') === mis && inRange(x) && ($('dpShow').value === 'all' || $('dpShow').value === (!x.status ? 'pending' : /^approved$/i.test(x.status) ? 'approved' : /^(denied|rejected|declined)$/i.test(x.status) ? 'denied' : '')));
     if (!list.length) return say('No disputes to show.');
     const keys = [...new Set(list.flatMap(x => x.fields.map(f => f[0])))];
-    const col = re => keys.find(k => re.test(k)) || '';
-    const wanted = mis ? [/^agent/i, /incident/i, /reason/i] : [/^agent/i, /shift date/i, /log-?in time/i, /log-?out time/i, /reason/i];
+    const col = re => keys.find(k => re.test(k.replace(/\s+/g, ' ').trim())) || '';
+    const wanted = mis ? [/^(?!.*submitted).*agent/i, /incident/i, /reason/i] : [/^(?!.*submitted).*agent/i, /shift date/i, /log-?in time/i, /log-?out time/i, /reason/i];
     const cols = [...wanted.map(col).filter(Boolean), 'Action', 'Status', 'Decided By', 'Decided At'];
     const val = (x, c) => c === 'Type' ? x.type : c === 'Status' ? (x.status || 'Pending') : (x.fields.find(f => f[0] === c) || ['', ''])[1];
     const num = v => /^\d{1,2}:\d\d/.test(v) ? Date.parse('1/1/2000 ' + v) : /^\d{1,2}\/\d{1,2}\/\d{4}/.test(v) ? Date.parse(v) : NaN;
