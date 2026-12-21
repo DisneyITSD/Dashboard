@@ -11005,7 +11005,7 @@ html.xmas-off .xmas-deco *{animation:none!important}
 /* Dispute approvals: uses the chat sign-in; the server allows supervisors only */
 (() => {
   let items = [], mis = false, sortBy = '', sortDir = 1;
-  const months = new Set();
+  const months = new Set(), kept = new Set();
   const box = () => $('dpList');
   const say = t => { box().textContent = t; };
   /* sign in from here (same login as the Chat page) */
@@ -11031,9 +11031,18 @@ html.xmas-off .xmas-deco *{animation:none!important}
   }
   async function decide(x, status) {
     const send = () => chatApi({ action: 'decide', u: chatUserId(), gid: x.gid, row: x.row, stamp: x.stamp, status }, true);
-    try { if (!chatUserId()) throw Object.assign(new Error('not signed in'), { login: true }); await send(); }
-    catch (e) { if (!e.login && e.message !== 'unknown user') throw e; if (!await signIn()) throw new Error('sign-in cancelled'); await send(); }
+    try { if (!chatUserId()) throw Object.assign(new Error('not signed in'), { login: true }); return await send(); }
+    catch (e) { if (!e.login && e.message !== 'unknown user') throw e; if (!await signIn()) throw new Error('sign-in cancelled'); return await send(); }
   }
+  function toast(msg, color) {
+    const t = document.createElement('div');
+    t.setAttribute('role', 'status'); t.textContent = msg;
+    t.style.cssText = `position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:99999;padding:12px 22px;border-radius:10px;color:#fff;font-weight:700;background:${color}`;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+  }
+  const done = status => toast(`Successfully ${status.toUpperCase()}!`, status === 'Approved' ? '#15803d' : '#b91c1c');
+  const setField = (x, name, v) => { if (!v) return; const f = x.fields.find(f => f[0] === name); if (f) f[1] = v; else x.fields.push([name, v]); };
   function signInButton(after) {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = '🔑 Sign in to approve disputes';
@@ -11053,7 +11062,7 @@ html.xmas-off .xmas-deco *{animation:none!important}
     const sups = [...new Set([chosen, ...items.filter(x => (x.gid === '1993477318') === mis).map(supOf)].filter(Boolean))].sort();
     $('dpSup').innerHTML = '<option value="">All supervisors</option>' + sups.map(n => `<option>${esc(n)}</option>`).join('');
     $('dpSup').value = chosen;
-    const list = items.filter(x => (!chosen || supOf(x) === chosen) && (x.gid === '1993477318') === mis && inRange(x) && ($('dpShow').value === 'all' || $('dpShow').value === (!x.status ? 'pending' : /^approved$/i.test(x.status) ? 'approved' : /^(denied|rejected|declined)$/i.test(x.status) ? 'denied' : '')));
+    const list = items.filter(x => (!chosen || supOf(x) === chosen) && (x.gid === '1993477318') === mis && inRange(x) && (kept.has(x) || $('dpShow').value === 'all' || $('dpShow').value === (!x.status ? 'pending' : /^approved$/i.test(x.status) ? 'approved' : /^(denied|rejected|declined)$/i.test(x.status) ? 'denied' : '')));
     if (!list.length) return say('No disputes to show.');
     const keys = [...new Set(list.flatMap(x => x.fields.map(f => f[0])))];
     const col = re => keys.find(k => re.test(k.replace(/\s+/g, ' ').trim())) || '';
@@ -11090,8 +11099,15 @@ html.xmas-off .xmas-deco *{animation:none!important}
     const x = items[b.dataset.i], status = b.dataset.s;
     if (!confirm((x.status ? 'Change ' + x.status + ' to ' + status : status === 'Approved' ? 'Approve' : 'Deny') + ' for this dispute?')) return;
     b.disabled = true;
-    try { await decide(x, status); x.status = status; await load(); }
-    catch (err) { alert('Not saved: ' + err.message); b.disabled = false; }
+    try { b.textContent = '⏳';
+      const r = await decide(x, status);
+      x.status = status; setField(x, 'Decided By', r && r.by); setField(x, 'Decided At', r && r.at);
+      kept.add(x);      // stays on screen until the filter changes or Refresh
+      const wrap = box().firstElementChild, top = wrap ? wrap.scrollTop : 0;
+      draw();
+      if (box().firstElementChild) box().firstElementChild.scrollTop = top;
+      done(status); }
+    catch (err) { alert('Not saved: ' + err.message); b.disabled = false; b.textContent = status === 'Approved' ? '✅' : '❌'; }
   });
   /* Monthly view: Approve / Deny on days with a pending attendance dispute */
   let cache = [], cachedAt = 0, calBtn = null;
@@ -11124,15 +11140,15 @@ html.xmas-off .xmas-deco *{animation:none!important}
     const x = cache[b.dataset.i], status = b.dataset.s;
     if (!confirm((status === 'Approved' ? 'Approve' : 'Deny') + ' this dispute?\n\n' + b.parentNode.title)) return;
     b.disabled = true;
-    try { await decide(x, status); x.status = status; decorate(); }
-    catch (err) { alert('Not saved: ' + err.message); b.disabled = false; }
+    try { b.textContent = '⏳'; await decide(x, status); x.status = status; decorate(); done(status); }
+    catch (err) { alert('Not saved: ' + err.message); decorate(); }
   }, true);
   box().addEventListener('click', e => {
     const th = e.target.closest('th[data-sort]');
     if (!th) return;
     sortDir = sortBy === th.dataset.sort ? -sortDir : 1; sortBy = th.dataset.sort; draw();
   });
-  $('dpShow').onchange = $('dpSup').onchange = draw;
+  $('dpShow').onchange = $('dpSup').onchange = () => { kept.clear(); draw(); };
   $('dpMonths').addEventListener('change', e => { e.target.checked ? months.add(e.target.value) : months.delete(e.target.value); draw(); });
   $('dpMonths').addEventListener('click', e => { if (e.target.id === 'dpClear') { e.stopPropagation(); months.clear(); draw(); } });
   document.addEventListener('click', e => { if ($('dpDates').open && !$('dpDates').contains(e.target)) $('dpDates').open = false; });
