@@ -11050,13 +11050,13 @@ html.xmas-off .xmas-deco *{animation:none!important}
     return b;
   }
   function draw() {
-    $('dpDates').hidden = mis;      // misroutes have no shift date
-    const monthOf = x => ymd(field(x, /shift date/i)).slice(0, 7);
+    $('dpDates').hidden = false;    // misroutes go by the date submitted
+    const monthOf = x => ymd(mis ? x.stamp : field(x, /shift date/i)).slice(0, 7);
     const label = m => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-    const all = [...new Set(items.filter(x => x.gid !== '1993477318').map(monthOf).filter(m => /^\d{4}-\d\d$/.test(m)))].sort().reverse();
+    const all = [...new Set(items.filter(x => (x.gid === '1993477318') === mis).map(monthOf).filter(m => /^\d{4}-\d\d$/.test(m)))].sort().reverse();
     $('dpMonths').innerHTML = all.map(m => `<label style="display:block;white-space:nowrap"><input type="checkbox" value="${m}" ${months.has(m) ? 'checked' : ''}> ${label(m)}</label>`).join('') + '<p><button type="button" id="dpClear">All months</button></p>';
     $('dpMonthSum').textContent = (months.size === 0 ? 'All months' : months.size === 1 ? label([...months][0]) : months.size + ' months') + ' ▾';
-    const inRange = x => mis || !months.size || months.has(monthOf(x));
+    const inRange = x => !months.size || months.has(monthOf(x));
     const supOf = x => field(x, /supervisor/i).trim();
     const chosen = $('dpSup').value;
     const sups = [...new Set([chosen, ...items.filter(x => (x.gid === '1993477318') === mis).map(supOf)].filter(Boolean))].sort();
@@ -11154,6 +11154,7 @@ html.xmas-off .xmas-deco *{animation:none!important}
   document.addEventListener('click', e => { if ($('dpDates').open && !$('dpDates').contains(e.target)) $('dpDates').open = false; });
   $('dpRefresh').onclick = load;
   const showDisputes = m => () => {
+    if (mis !== m) { months.clear(); kept.clear(); }
     mis = m;
     const panel = $(m ? 'misDisputesTab' : 'disputesTab'), other = $(m ? 'disputesTab' : 'misDisputesTab');
     while (other.firstChild) panel.appendChild(other.firstChild);
