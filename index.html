@@ -11082,9 +11082,11 @@ html.xmas-off .xmas-deco *{animation:none!important}
         const ok = /^approved$/i.test(x.status), no = /^(denied|rejected|declined)$/i.test(x.status);
         const tint = ok ? ';background:rgba(34,197,94,.16)' : no ? ';background:rgba(239,68,68,.14)' : '';
         const btn = (s, icon, title, done) => `<button type="button" data-i="${items.indexOf(x)}" data-s="${s}" ${done ? `disabled title="Already ${s.toLowerCase()}" style="filter:grayscale(1);opacity:.35;cursor:default"` : `title="${title}"`}>${icon}</button>`;
-        return '<tr>' + cols.map(c => c === 'Action'
+        return '<tr style="cursor:pointer">' + cols.map(c => c === 'Action'
           ? `<td style="${cell}${tint};white-space:nowrap">${btn('Approved', '✅', 'Approve', ok)} ${btn('Denied', '❌', 'Deny', no)}</td>`
-          : `<td style="${cell}${tint}${/reason/i.test(c) ? ';min-width:220px;white-space:pre-wrap' : ''}">${esc(val(x, c))}</td>`).join('') + '</tr>';
+          : /reason/i.test(c)
+          ? `<td class="dp-reason" style="${cell}${tint};cursor:pointer;width:100%;max-width:0;min-width:220px"><div class="dp-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(val(x, c))}</div><div class="dp-more" hidden style="margin-top:8px;opacity:.75">${x.fields.filter(([k]) => /supervisor|submitted/i.test(k)).map(([k, v]) => esc(k.replace(/[\s:]+$/, '') + ': ' + v)).join('<br>')}</div></td>`
+          : `<td style="${cell}${tint};white-space:nowrap">${esc(val(x, c))}</td>`).join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
   async function load() {
@@ -11148,6 +11150,17 @@ html.xmas-off .xmas-deco *{animation:none!important}
     const th = e.target.closest('th[data-sort]');
     if (!th) return;
     sortDir = sortBy === th.dataset.sort ? -sortDir : 1; sortBy = th.dataset.sort; draw();
+  });
+  /* one line per dispute: click a row to open it; clicking it again or another row closes it */
+  box().addEventListener('click', e => {
+    const row = e.target.closest('tbody tr');
+    if (!row || e.target.closest('button') || String(getSelection())) return;      // don't collapse while selecting text to copy
+    box().querySelectorAll('.dp-reason').forEach(td => {
+      const mine = row.contains(td), text = td.querySelector('.dp-text');
+      const open = mine && text.style.whiteSpace === 'nowrap';
+      text.style.whiteSpace = open ? 'pre-wrap' : 'nowrap';
+      td.querySelector('.dp-more').hidden = !open;
+    });
   });
   $('dpShow').onchange = $('dpSup').onchange = () => { kept.clear(); draw(); };
   $('dpMonths').addEventListener('change', e => { e.target.checked ? months.add(e.target.value) : months.delete(e.target.value); draw(); });
