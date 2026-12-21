@@ -643,6 +643,57 @@ button.trk-ca:hover{color:var(--ink,#111827);border-color:var(--muted,#6b7280)}
 .faq-sec{padding:14px 18px;margin-bottom:14px;max-width:820px}.faq-ic svg{width:17px;height:17px;vertical-align:-3px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .faq-sec h3{margin:0 0 8px;font-size:16px}
 .cal-day.has-short .cal-short,.cal-day.has-short .cal-sess>summary{background:#ffe0b2;color:#bf360c!important;border-radius:4px;padding:1px 4px;font-weight:700;opacity:1;width:fit-content}
+/* ---------- Chat page ---------- */
+.tab-btn .chat-badge{margin-left:auto;background:#dc2626;color:#fff;border-radius:999px;font-size:11px;font-weight:800;line-height:1;padding:3px 7px}
+#chatTab .chat-wrap{display:flex;gap:12px;height:calc(100vh - 210px);min-height:430px}
+#chatTab .chat-side{width:290px;flex:none;display:flex;flex-direction:column;background:var(--surface,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;overflow:hidden}
+#chatTab .chat-side input{margin:10px;padding:8px 10px;border:1px solid var(--line,#e5e7eb);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px}
+#chatTab .chat-threads{overflow:auto;flex:1}
+#chatTab .chat-th{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line,#e5e7eb);background:transparent;color:inherit;font:inherit;padding:10px 12px;cursor:pointer}
+#chatTab .chat-th:hover{background:rgba(47,91,234,.07)}
+#chatTab .chat-th.on{background:rgba(47,91,234,.14)}
+#chatTab .chat-th b{display:flex;align-items:center;gap:6px;font-size:13px}
+#chatTab .chat-th b span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chatTab .chat-th small{display:block;margin-top:2px;color:var(--muted,#6b7280);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chatTab .chat-th .dot{background:#dc2626;color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:2px 7px}
+#chatTab .chat-main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--surface,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;overflow:hidden}
+#chatTab .chat-head{padding:12px 16px;border-bottom:1px solid var(--line,#e5e7eb);font-weight:700;font-size:15px}
+#chatTab .chat-head small{display:block;margin-top:2px;font-weight:400;font-size:12.5px;color:var(--muted,#6b7280)}
+#chatTab .chat-msgs{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+#chatTab .chat-day{align-self:center;margin:8px 0 2px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#6b7280)}
+#chatTab .chat-msg{max-width:min(78%,560px);padding:8px 12px;border-radius:14px;background:rgba(107,114,128,.14);align-self:flex-start;word-break:break-word;white-space:pre-wrap;line-height:1.4}
+#chatTab .chat-msg.me{align-self:flex-end;background:#2f5bea;color:#fff;border-bottom-right-radius:4px}
+#chatTab .chat-msg:not(.me){border-bottom-left-radius:4px}
+#chatTab .chat-meta{display:block;margin-bottom:2px;font-size:11.5px;font-weight:700;opacity:.75;white-space:normal}
+#chatTab .chat-compose{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid var(--line,#e5e7eb)}
+#chatTab .chat-compose textarea{flex:1;resize:none;max-height:120px;padding:9px 12px;border:1px solid var(--line,#e5e7eb);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;line-height:1.35}
+#chatTab .chat-compose button,#chatTab .chat-login button{border:0;border-radius:12px;padding:10px 18px;background:#2f5bea;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#chatTab .chat-compose button:disabled{opacity:.5;cursor:default}
+#chatTab .chat-empty,#chatTab .chat-note{margin:auto;padding:20px;text-align:center;color:var(--muted,#6b7280);font-size:14px}
+#chatTab .chat-note{margin:0;padding:6px 14px;font-size:12.5px;color:#b45309}
+#chatTab .chat-login{max-width:380px;margin:40px auto;padding:22px;background:var(--surface,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;text-align:center}
+#chatTab .chat-login input{width:100%;margin:10px 0;padding:10px 12px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:transparent;color:inherit;font:inherit}
+#chatTab .chat-who{margin-top:6px;font-size:12px;color:var(--muted,#6b7280)}
+#chatTab .chat-who a{color:inherit;text-decoration:underline;cursor:pointer}
+@media (max-width:760px){#chatTab .chat-wrap{flex-direction:column;height:auto}#chatTab .chat-side{width:auto;max-height:190px}#chatTab .chat-main{height:calc(100vh - 260px);min-height:360px}}
+
+/* ---- floating chat ---- */
+.chat-fab{position:fixed;right:20px;bottom:20px;width:58px;height:58px;border:0;border-radius:50%;background:#2f5bea;color:#fff;font-size:26px;line-height:1;cursor:pointer;z-index:9001;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.chat-fab[hidden]{display:none}
+.chat-fab:hover{filter:brightness(1.1)}
+.chat-fab .chat-badge{position:absolute;top:-3px;right:-3px;background:#dc2626;color:#fff;border-radius:999px;font-size:11px;font-weight:800;line-height:1;padding:3px 7px}
+.chat-float{position:fixed;right:20px;bottom:90px;width:min(400px,calc(100vw - 24px));height:min(600px,calc(100vh - 110px));z-index:9000;display:none;flex-direction:column;background:var(--surface,#fff);color:inherit;border:1px solid var(--line,#e5e7eb);border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.3);overflow:hidden}
+.chat-float.open{display:flex}
+.chat-float.wide{width:min(800px,calc(100vw - 24px))}
+.chat-float .view-hint{display:block;margin:0;padding:8px 14px;max-width:none;width:auto;font-size:12.5px;line-height:1.4;color:var(--muted,#6b7280);background:rgba(245,158,11,.12);border-bottom:1px solid var(--line,#e5e7eb)}
+.chat-float-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#2f5bea;color:#fff;font-weight:700}
+.chat-float-bar button{border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer;padding:2px 6px}
+.chat-float #chatRoot{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+#chatTab.chat-float .chat-wrap{flex:1;height:auto;min-height:0;padding:8px;gap:8px}
+#chatTab.chat-float .chat-side{width:230px}
+#chatTab.chat-float .chat-main{height:auto;min-height:0}
+#chatTab.chat-float .chat-login{margin:16px auto;max-width:none;width:calc(100% - 32px)}
+@media (max-width:760px){.chat-float{right:8px;left:8px;width:auto!important;bottom:84px}#chatTab.chat-float .chat-side{width:auto;max-height:130px}}
 </style>
 <script>(function(){try{var m=localStorage.getItem('ditsc_theme')||'system';document.documentElement.dataset.theme=(m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light'}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
@@ -1423,6 +1474,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
       <div class="nav-items"><div>
         <a class="tab-btn" href="#lookupTab" data-tab="lookupTab"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Dashboard</span></a>
         <a class="tab-btn" href="#announcementsTab" data-tab="announcementsTab"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>Announcements</span></a>
+        <a class="tab-btn" href="#chatTab" data-tab="chatTab" data-title="Chat"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Chat</span><span class="chat-badge" hidden></span></a>
         <a class="tab-btn" href="#missingTab" data-tab="missingTab" data-title="Missing Agent Checker"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Missing agents</span></a>
       </div></div>
     </div>
@@ -1444,6 +1496,13 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
         <a class="tab-btn" href="#lbprrTab" data-tab="lbprrTab" data-title="Unavailable Time"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v3M10 2v3M14 2v3"/></svg><span>Unavailable Time</span></a>
         <a class="tab-btn" href="#trackerTab" data-tab="trackerTab"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><span>Attendance tracker</span></a>
         <a class="tab-btn" href="#leaveTrendTab" data-tab="leaveTrendTab" data-title="Attendance Trend"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9.5 14.5l5 5M14.5 14.5l-5 5"/></svg><span>Attendance trend</span></a>
+      </div></div>
+    </div>
+    <div class="nav-group" data-group="Disputes">
+      <button type="button" class="nav-label" aria-expanded="false"><span>Disputes</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="nav-items"><div>
+        <a class="tab-btn" href="#disputesTab" data-tab="disputesTab" data-title="Attendance disputes"><span>Attendance</span></a>
+        <a class="tab-btn" href="#misDisputesTab" data-tab="misDisputesTab" data-title="Misroute disputes"><span>Misroutes</span></a>
       </div></div>
     </div>
     <div class="nav-group" data-group="Performance">
@@ -1910,6 +1969,12 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
   <div id="agSumBody"></div>
 </section>
 
+<!-- ============ CHAT ============ -->
+<section class="chat-float" id="chatTab">
+  <div class="view-hint">💬 Message your supervisors and get replies here. Please use this chat for work-related matters only.</div>
+  <div id="chatRoot"></div>
+</section>
+
 <section class="tab-panel" id="faqTab" hidden>
   <div class="view-hint">❓ What each page shows and how it works. Open a section, then a page.</div>
   <div class="panel faq-sec"><h3>Overview</h3><p class="faq-a">The day at a glance, team posts and a quick headcount check.</p>
@@ -2309,6 +2374,13 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfuk7R2oLp9f3dazMwiQkHEX2n4eF09Zrei2W2O1dP8-xlCKQ/viewform?embedded=true" width="100%" height="1200"></iframe>
   </div>
 </section>
+
+<section class="tab-panel" id="disputesTab" hidden>
+  <p><select id="dpShow"><option value="pending">Pending</option><option value="approved">Approved</option><option value="denied">Denied</option><option value="all">All</option></select> <details id="dpDates" style="display:inline-block;position:relative;vertical-align:middle"><summary id="dpMonthSum" style="cursor:pointer;padding:6px 10px;border:1px solid var(--border);border-radius:999px">All months</summary><div id="dpMonths" class="panel" style="position:absolute;z-index:20;min-width:190px;max-height:300px;overflow:auto;margin-top:4px"></div></details> <button type="button" id="dpRefresh">Refresh</button></p>
+  <div id="dpList"></div>
+</section>
+
+<section class="tab-panel" id="misDisputesTab" hidden></section>
 
 <section class="tab-panel" id="disputeFormTab" hidden>
   <div class="view-hint">🛠️ Dispute a late log-in or early log-out (e.g. computer / system issues).<br>Fill in <b>Submitted by</b> with the name of the person submitting, so the approver knows who raised it.<br>Once <b>Approved</b> (may take up to 24 hours to update), the disputed time replaces the actual time in Performance › Attendance tracker, Schedule &amp; coverage › Monthly view and the Summary.</div>
@@ -3717,7 +3789,290 @@ function arInjectLive() {
 }
 
 
+/* =====================================================================
+   CHAT  (messages are kept in the "Chat" tab of the Google Sheet through a small Apps Script web app)
+   Paste the web app URL (ends with /exec) between the quotes below. Empty = the Chat page shows setup steps.
+   ===================================================================== */
+const CHAT_URL = 'https://script.google.com/macros/s/AKfycbzl7KadoQ_HiLs3qb5sYnM3y61AAo9se4c2cwP7vedl2DymP9DfgWw88ReSYGvKwvmD/exec';
+const CHAT_USER_KEY = 'ditsc_chat_user', CHAT_TOKEN_KEY = 'ditsc_chat_token';
+const chat = { me: null, thread: '', msgs: [], after: 0, threads: [], busy: false, lastSend: 0, timer: null, loginErr: '' };
+const chatEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const chatSaved = () => { try { return localStorage.getItem(CHAT_USER_KEY) || ''; } catch (e) { return ''; } };
+const chatToken = () => { try { return localStorage.getItem(CHAT_TOKEN_KEY) || ''; } catch (e) { return ''; } };
+const chatUserId = () => (typeof AUTH !== 'undefined' && AUTH && AUTH.username) ? AUTH.username : chatSaved();
+const chatTimeFmt = ts => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const chatDayFmt = ts => { const d = new Date(ts), t = new Date(), y = new Date(Date.now() - 864e5); const same = (a, b) => a.toDateString() === b.toDateString(); return same(d, t) ? 'Today' : same(d, y) ? 'Yesterday' : d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }); };
+
+async function chatApi(params, post) {
+  if (params.action !== 'login' && chatToken()) params = { ...params, t: chatToken() };
+  let res;
+  if (post) res = await fetch(CHAT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(params) });
+  else { const u = new URL(CHAT_URL); Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v)); res = await fetch(u.toString()); }
+  const j = await res.json();
+  if (!j.ok) { const err = new Error(j.error || 'Chat error'); err.login = !!j.login; err.setup = !!j.setup; err.needCode = !!j.needCode; throw err; }
+  return j;
+}
+
+function chatBadge(n) {
+  document.querySelectorAll('.chat-badge').forEach(b => { b.textContent = n > 99 ? '99+' : String(n); b.hidden = !(n > 0); });
+}
+async function chatPollBadge() {
+  const id = chatUserId();
+  if (!CHAT_URL || !id || document.hidden) return;
+  try {
+    if (!chat.me && !window.chatMeName) { try { window.chatMeName = (await chatApi({ action: 'me', u: id })).name; } catch (e) {} }
+    let n;
+    try { n = chatMine((await chatApi({ action: 'threads', u: id })).threads).reduce((a, x) => a + (x.unread || 0), 0); }
+    catch (e) { if (e.login) throw e; n = (await chatApi({ action: 'unread', u: id })).count; }
+    chatBadge(n);
+  } catch (e) { /* stay quiet in the background */ }
+}
+setTimeout(chatPollBadge, 4000);
+setInterval(chatPollBadge, 60000);
+setInterval(() => { if (activeTab === 'chatTab' && !document.hidden && chat.me) chatRefresh(); }, 8000);
+
+function chatShowSetup() {
+  $('chatRoot').innerHTML = '<div class="panel"><h3>Chat isn’t connected yet</h3><p>Deploy the chat script (ChatServer.gs) as a Google Apps Script web app, then paste its URL into <code>const CHAT_URL = \'\'</code> in this page’s code. The setup steps are at the top of ChatServer.gs.</p></div>';
+}
+function chatShowLogin(msg) {
+  const fixed = typeof AUTH !== 'undefined' && !!AUTH;            // on the agent page the ID comes from the dashboard sign-in
+  $('chatRoot').innerHTML = '<div class="chat-login"><h3 style="margin:0 0 6px">Sign in to chat</h3><div style="color:var(--muted,#6b7280);font-size:14px">Enter your Disney Hub ID and chat password.<br>First time, or your password was reset? Just enter your ID: you’ll be asked to create a new password.<br>Forgot it? Just reach out to TL Manilyn Abellar to have it reset.</div>'
+    + '<input id="chatLoginId" autocomplete="username" placeholder="Disney Hub ID" value="' + chatEsc(chatUserId()) + '"' + (fixed ? ' readonly' : '') + '>'
+    + '<input id="chatLoginPw" type="password" autocomplete="current-password" placeholder="Chat password">'
+    + '<button type="button" id="chatLoginBtn">Continue</button><div class="chat-note" id="chatLoginMsg">' + chatEsc(msg || '') + '</div></div>';
+  const go = async () => {
+    const u = $('chatLoginId').value.trim(), p = $('chatLoginPw').value;
+    if (!u) return;
+    $('chatLoginBtn').disabled = true; $('chatLoginMsg').textContent = '';
+    try {
+      const j = await chatApi({ action: 'login', u, p }, true);
+      try { localStorage.setItem(CHAT_USER_KEY, j.u); if (j.token) localStorage.setItem(CHAT_TOKEN_KEY, j.token); else localStorage.removeItem(CHAT_TOKEN_KEY); } catch (e) {}
+      chat.me = null; chatOpen();
+    } catch (e) {
+      if (e.setup) { chatShowSetup(u, e.needCode); return; }
+      $('chatLoginBtn').disabled = false; $('chatLoginMsg').textContent = e.message; $('chatLoginPw').value = ''; $('chatLoginPw').focus();
+    }
+  };
+  $('chatLoginBtn').onclick = go;
+  $('chatLoginId').addEventListener('change', async () => {      // no password yet (or reset): go straight to creating one
+    const u = $('chatLoginId').value.trim(); if (!u) return;
+    try { const j = await chatApi({ action: 'status', u }); if (j.mode === 'setup' && $('chatLoginId') && $('chatLoginId').value.trim() === u) chatShowSetup(u, j.needCode, 'Welcome! Please create your new password below.'); } catch (e) {}
+  });
+  ['chatLoginId', 'chatLoginPw'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
+  ($('chatLoginId').value && !fixed ? $('chatLoginPw') : $('chatLoginId')).focus();
+  if (fixed) $('chatLoginPw').focus();
+}
+function chatShowSetup(u, needCode, msg) {
+  $('chatRoot').innerHTML = '<div class="chat-login"><h3 style="margin:0 0 6px">Create your chat password</h3><div style="color:var(--muted,#6b7280);font-size:14px">Choose a password (at least 6 characters) that only you know. You’ll use it to open the chat on any device. Don’t share it.</div>'
+    + '<input id="chatSetId" value="' + chatEsc(u) + '" readonly>'
+    + (needCode ? '<input id="chatSetCode" autocomplete="off" placeholder="Enrollment code (from your admin)">' : '')
+    + '<input id="chatSetPw" type="password" autocomplete="new-password" placeholder="New password">'
+    + '<input id="chatSetPw2" type="password" autocomplete="new-password" placeholder="Confirm password">'
+    + '<button type="button" id="chatSetBtn">Create password</button><div class="chat-note" id="chatSetMsg">' + chatEsc(msg || '') + '</div>'
+    + '<div class="chat-who"><a onclick="chatShowLogin()">Back</a></div></div>';
+  const msgEl = $('chatSetMsg');
+  const go = async () => {
+    const p = $('chatSetPw').value, code = needCode ? $('chatSetCode').value.trim() : '';
+    if (p.length < 6) { msgEl.textContent = 'Please use at least 6 characters.'; return; }
+    if (p !== $('chatSetPw2').value) { msgEl.textContent = 'The two passwords don’t match.'; return; }
+    if (needCode && !code) { msgEl.textContent = 'Please enter the enrollment code.'; return; }
+    $('chatSetBtn').disabled = true; msgEl.textContent = '';
+    try {
+      const j = await chatApi({ action: 'setup', u, p, code }, true);
+      try { localStorage.setItem(CHAT_USER_KEY, j.u); localStorage.setItem(CHAT_TOKEN_KEY, j.token); } catch (e) {}
+      chat.me = null; chatOpen();
+    } catch (e) { $('chatSetBtn').disabled = false; msgEl.textContent = e.message; }
+  };
+  $('chatSetBtn').onclick = go;
+  ['chatSetPw', 'chatSetPw2', 'chatSetCode'].forEach(id => $(id) && $(id).addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
+  ($('chatSetCode') || $('chatSetPw')).focus();
+}
+function chatShowChange(msg) {
+  $('chatRoot').innerHTML = '<div class="chat-login"><h3 style="margin:0 0 6px">Change your chat password</h3>'
+    + '<input id="chatOldPw" type="password" autocomplete="current-password" placeholder="Current password">'
+    + '<input id="chatNewPw" type="password" autocomplete="new-password" placeholder="New password (at least 6 characters)">'
+    + '<input id="chatNewPw2" type="password" autocomplete="new-password" placeholder="Confirm new password">'
+    + '<button type="button" id="chatChgBtn">Save new password</button><div class="chat-note" id="chatChgMsg">' + chatEsc(msg || '') + '</div>'
+    + '<div class="chat-who"><a onclick="chatOpen()">Cancel</a></div></div>';
+  const msgEl = $('chatChgMsg');
+  const go = async () => {
+    const old = $('chatOldPw').value, p = $('chatNewPw').value;
+    if (!old) { msgEl.textContent = 'Please enter your current password.'; return; }
+    if (p.length < 6) { msgEl.textContent = 'Please use at least 6 characters for the new password.'; return; }
+    if (p !== $('chatNewPw2').value) { msgEl.textContent = 'The two new passwords don’t match.'; return; }
+    $('chatChgBtn').disabled = true; msgEl.textContent = '';
+    try {
+      const j = await chatApi({ action: 'change', u: chat.me.u, old, p }, true);
+      try { localStorage.setItem(CHAT_TOKEN_KEY, j.token); } catch (e) {}
+      chat.me = null; chatOpen();
+    } catch (e) {
+      if (e.login) { chat.me = null; chatShowLogin('Please sign in again.'); return; }
+      $('chatChgBtn').disabled = false; msgEl.textContent = e.message;
+    }
+  };
+  $('chatChgBtn').onclick = go;
+  ['chatOldPw', 'chatNewPw', 'chatNewPw2'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
+  $('chatOldPw').focus();
+}
+function chatSignOut() {
+  try { localStorage.removeItem(CHAT_TOKEN_KEY); if (!(typeof AUTH !== 'undefined' && AUTH)) localStorage.removeItem(CHAT_USER_KEY); } catch (e) {}
+  chat.me = null; chat.thread = ''; chat.msgs = []; chat.after = 0; chat.threads = []; chatBadge(0); chatShowLogin();
+}
+
+async function chatOpen() {
+  if (!CHAT_URL) { chatShowSetup(); return; }
+  const id = chatUserId();
+  if (!id) { chatShowLogin(); return; }
+  if (!chat.me || chat.me.u.toLowerCase() !== id.toLowerCase()) {
+    $('chatRoot').innerHTML = '<div class="chat-empty">Loading…</div>';
+    try {
+      const j = await chatApi({ action: 'me', u: id });
+      chat.me = { u: j.u, name: j.name, sup: j.role === 'sup', own: typeof AUTH !== 'undefined' && !!AUTH };
+      chat.thread = chat.me.sup ? '' : chat.me.u; chat.msgs = []; chat.after = 0; chat.threads = [];
+    } catch (e) {
+      chat.me = null;
+      if (e.login) { chatShowLogin('Please sign in with your chat password.'); return; }
+      if (typeof AUTH !== 'undefined' && AUTH) { $('chatRoot').innerHTML = '<div class="chat-empty">Couldn’t reach the chat (' + chatEsc(e.message) + '). <a href="#" onclick="chatOpen();return false">Try again</a></div>'; return; }
+      try { localStorage.removeItem(CHAT_USER_KEY); localStorage.removeItem(CHAT_TOKEN_KEY); } catch (x) {}
+      chatShowLogin('That ID wasn’t found. Please check it and try again.');
+      return;
+    }
+  }
+  const hint = document.querySelector('#chatTab .view-hint');
+  if (hint) hint.textContent = chat.me.sup ? '💬 Agents’ messages appear on the left. Pick a conversation to read and reply. Work-related matters only.' : '💬 Message your supervisors and get replies here. Please use this chat for work-related matters only.';
+  chatRender();
+  chatRefresh();
+}
+
+function chatRender() {
+  const sup = chat.me.sup;
+  $('chatRoot').innerHTML = '<div class="chat-wrap">'
+    + (sup ? '<aside class="chat-side"><input id="chatSearch" placeholder="Search agents…" autocomplete="off"><div class="chat-threads" id="chatThreads"></div></aside>' : '')
+    + '<section class="chat-main"><div class="chat-head" id="chatHead"></div><div class="chat-msgs" id="chatMsgs"></div><div class="chat-note" id="chatErr" hidden></div>'
+    + '<div class="chat-compose"><textarea id="chatInput" rows="1" maxlength="1000" placeholder="Type a message… (Enter to send, Shift+Enter for a new line)"></textarea><button type="button" id="chatSend">Send</button></div></section></div>';
+  $('chatSend').onclick = chatSend;
+  const inp = $('chatInput');
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chatSend(); } });
+  inp.addEventListener('input', () => { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 120) + 'px'; });
+  if (sup) $('chatSearch').addEventListener('input', chatDrawThreads);
+  chatDrawHead(); chatDrawMsgs(); chatDrawThreads();
+}
+
+function chatDrawHead() {
+  const el = $('chatHead'); if (!el || !chat.me) return;
+  let t, sub;
+  if (chat.me.sup) {
+    const th = chat.threads.find(x => x.u === chat.thread);
+    t = chat.thread ? '💬 ' + chatEsc(th ? th.name : chat.thread) : '💬 Select a conversation';
+    sub = 'Signed in as ' + chatEsc(chat.me.name);
+  } else { t = '💬 Chat with your supervisors'; sub = 'Signed in as ' + chatEsc(chat.me.name); }
+  if (chatToken()) sub += ' · <a onclick="chatShowChange()">Change password</a>';
+  sub += !chat.me.own ? ' · <a onclick="chatSignOut()">Not you?</a>' : (chatToken() ? ' · <a onclick="chatSignOut()">Lock chat</a>' : '');
+  if (chat.me.sup && chat.thread) sub += ' · <a onclick="chatClear()">Clear chat</a>';
+  el.innerHTML = t + '<small class="chat-who">' + sub + '</small>';
+}
+/* Supervisors see only the agents who are under them in the roster. An admin or manager who is not a roster supervisor sees everyone. */
+function chatMine(list) {
+  const nm = (chat.me && chat.me.name) || window.chatMeName || '';
+  if (!nm || typeof estData === 'undefined' || !estData || !estData.length) return list;
+  const key = normName(nm);
+  if (!estData.some(a => normName(a.Supervisor) === key)) return list;
+  return list.filter(t => { const a = findAgent(t.name); return a ? normName(a.Supervisor) === key : !!t.last; });
+}
+async function chatClear() {
+  if (!chat.me || !chat.me.sup || !chat.thread) return;
+  const th = chat.threads.find(x => x.u === chat.thread), nm = th ? th.name : chat.thread;
+  if (!confirm('Clear the whole conversation with ' + nm + '?\n\nThis permanently deletes it for both of you, including in the Google Sheet. It can’t be undone.')) return;
+  try {
+    await chatApi({ action: 'clear', u: chat.me.u, thread: chat.thread }, true);
+    chat.msgs = []; chat.after = 0; chatDrawMsgs(true); chatRefresh(true);
+  } catch (e) { chatNote('Couldn’t clear the chat (' + e.message + ').'); }
+}
+function chatDrawThreads() {
+  const box = $('chatThreads'); if (!box) return;
+  const q = ($('chatSearch').value || '').trim().toLowerCase();
+  const list = chatMine(chat.threads).filter(t => !q || t.name.toLowerCase().includes(q));
+  box.innerHTML = list.length ? list.map(t => '<button type="button" class="chat-th' + (t.u === chat.thread ? ' on' : '') + '" data-u="' + chatEsc(t.u) + '"><b><span>' + chatEsc(t.name) + '</span>'
+    + (t.unread ? '<i class="dot" style="font-style:normal">' + t.unread + '</i>' : '') + '</b><small>' + (t.last ? (t.lastRole === 'sup' ? 'Reply sent · ' : '') + chatEsc(t.last) : 'No messages yet') + '</small></button>').join('')
+    : '<div class="chat-empty">No agents found.</div>';
+  box.querySelectorAll('.chat-th').forEach(b => b.onclick = () => chatSelect(b.dataset.u));
+}
+function chatSelect(u) {
+  chat.thread = u; chat.msgs = []; chat.after = 0;
+  chatDrawHead(); chatDrawMsgs(); chatDrawThreads();
+  chatRefresh(true);
+  $('chatInput')?.focus();
+}
+function chatDrawMsgs(stick) {
+  const box = $('chatMsgs'); if (!box) return;
+  if (chat.me.sup && !chat.thread) { box.innerHTML = '<div class="chat-empty">Pick an agent on the left to start or continue a conversation.</div>'; return; }
+  if (!chat.msgs.length) { box.innerHTML = '<div class="chat-empty">' + (chat.me.sup ? 'No messages yet. Say hello below.' : 'No messages yet. Write to your supervisors below.') + '</div>'; return; }
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  let day = '', html = '';
+  chat.msgs.forEach(m => {
+    const d = chatDayFmt(m.ts); if (d !== day) { day = d; html += '<div class="chat-day">' + chatEsc(d) + '</div>'; }
+    const mine = m.role === (chat.me.sup ? 'sup' : 'agent');
+    html += '<div class="chat-msg' + (mine ? ' me' : '') + '"><span class="chat-meta">' + (mine ? 'You' : chatEsc(m.from)) + ' · ' + chatTimeFmt(m.ts) + '</span>' + chatEsc(m.text) + '</div>';
+  });
+  box.innerHTML = html;
+  if (stick || near) box.scrollTop = box.scrollHeight;
+}
+function chatMerge(list) {
+  const have = new Set(chat.msgs.map(m => m.id));
+  list.forEach(m => { if (!have.has(m.id)) { chat.msgs.push(m); have.add(m.id); } chat.after = Math.max(chat.after, m.ts); });
+  chat.msgs.sort((a, b) => a.ts - b.ts);
+}
+function chatNote(t) { const e = $('chatErr'); if (!e) return; e.textContent = t || ''; e.hidden = !t; }
+
+async function chatRefresh(first) {
+  if (!chat.me || chat.busy || !CHAT_URL) return;
+  chat.busy = true;
+  const thread = chat.thread;
+  try {
+    if (chat.me.sup) { const t = await chatApi({ action: 'threads', u: chat.me.u }); chat.threads = t.threads; chatDrawThreads(); }
+    if (thread && thread === chat.thread) {
+      const j = await chatApi({ action: 'messages', u: chat.me.u, thread, after: chat.after });
+      if (thread === chat.thread) {
+        if (typeof j.total === 'number' && j.total < chat.msgs.length) { chat.msgs = []; chat.after = 0; chatDrawMsgs(true); setTimeout(() => chatRefresh(true), 300); return; }     // the conversation was cleared
+        const fresh = j.messages.filter(m => !chat.msgs.some(x => x.id === m.id));
+        chatMerge(j.messages);
+        if (first || fresh.length) chatDrawMsgs(first);
+        const other = chat.me.sup ? 'agent' : 'sup';
+        if (!document.hidden && chat.msgs.some(m => m.role === other) && (first || fresh.some(m => m.role === other))) {
+          await chatApi({ action: 'read', u: chat.me.u, thread }, true);
+          const th = chat.threads.find(x => x.u === thread); if (th) { th.unread = 0; chatDrawThreads(); }
+          chatPollBadge();
+        }
+      }
+    }
+    chatDrawHead(); chatNote('');
+  } catch (e) {
+    if (e.login) { chat.me = null; try { localStorage.removeItem(CHAT_TOKEN_KEY); } catch (x) {} chatShowLogin('Your session ended. Please sign in again.'); }
+    else chatNote('Couldn’t refresh (' + e.message + '). Will keep trying.');
+  }
+  finally { chat.busy = false; }
+}
+
+async function chatSend() {
+  const el = $('chatInput'), text = (el.value || '').trim();
+  if (!text || (chat.me.sup && !chat.thread)) return;
+  if (Date.now() - chat.lastSend < 800) return;
+  chat.lastSend = Date.now();
+  $('chatSend').disabled = true;
+  try {
+    const j = await chatApi({ action: 'send', u: chat.me.u, thread: chat.thread, text }, true);
+    el.value = ''; el.style.height = 'auto';
+    chatMerge([j.message]); chatDrawMsgs(true); chatNote('');
+    chatRefresh();
+  } catch (e) {
+    if (e.login) { chat.me = null; try { localStorage.removeItem(CHAT_TOKEN_KEY); } catch (x) {} chatShowLogin('Your session ended. Please sign in again.'); return; }
+    chatNote('Couldn’t send (' + e.message + '). Your message is still in the box, so you can try again.');
+  }
+  finally { const sb = $('chatSend'); if (sb) sb.disabled = false; el.focus(); }
+}
+
 const TAB_RENDERERS = {
+  chatTab: () => chatOpen(),
   lbprrTab: buildLbprr,
   pipTab: () => buildPip(),
   lookupTab: runLookup,
@@ -5048,7 +5403,7 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
     const changed = c.shiftChg || c.supChg;
     if (changed) chg++;
     const time = !p ? 'OFF' : ph ? phRange(c.estDate || c.date, p[0], len) + ' PH' : convertShiftRange(c.shift) + ' EST';
-    return `<div class="cal-day st-${a.kind === 'partial' && dayPctHtml(a).includes('>100.0%</b>') ? 'present has-short' : a.kind}${changed ? ' chg-out' : ''}${c.date === today ? ' is-today' : ''}" title="${esc(ph && c.estDate ? `PH ${fmtDate(parseYMD(c.date))} · EST shift date ${fmtDate(parseYMD(c.estDate))} · ${a.text}` + (a.missed ? ' · ' + missedText(a) : '') + (actualTip(a) ? '\n' + actualTip(a) : '') : trackerTip(a))}">
+    return `<div data-d="${c.estDate || c.date}" data-a="${esc(r.Name)}" class="cal-day st-${a.kind === 'partial' && dayPctHtml(a).includes('>100.0%</b>') ? 'present has-short' : a.kind}${changed ? ' chg-out' : ''}${c.date === today ? ' is-today' : ''}" title="${esc(ph && c.estDate ? `PH ${fmtDate(parseYMD(c.date))} · EST shift date ${fmtDate(parseYMD(c.estDate))} · ${a.text}` + (a.missed ? ' · ' + missedText(a) : '') + (actualTip(a) ? '\n' + actualTip(a) : '') : trackerTip(a))}">
       <div class="cal-num">${parseYMD(c.date).getDate()}</div>
       ${dayPctBadge(a)}
       <div class="cal-status">${c.shiftChg ? '🔁 ' : ''}${time}</div>
@@ -9606,7 +9961,7 @@ function closeSubmit(){
   document.querySelectorAll('.side .nav-group').forEach(g =>
     g.querySelector('.nav-label').addEventListener('click', () => g.classList.contains('open') ? setGroup(g, false) : openOnly(g)));
   /* Landing page: the Dashboard, unless the address already names a page (#qaTab, ...) */
-  if (!location.hash) showTab('lookupTab');
+  if (!location.hash || location.hash === '#chatTab') showTab('lookupTab');
   else {
     const t = document.querySelector('.side [data-tab="' + location.hash.slice(1) + '"]'), g = t && t.closest('.nav-group');
     if (g) openOnly(g);
@@ -10263,142 +10618,6 @@ function pipExport() {
 })();
 </script>
 
-<style id="xmasCss">
-#xmasLights{position:fixed;top:0;left:0;right:0;height:26px;pointer-events:none;z-index:40;display:flex;justify-content:space-between;overflow:hidden}
-#xmasLights::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:linear-gradient(#2e5d3a,#2e5d3a) 0 0/100% 2px no-repeat}
-#xmasLights i{position:relative;width:10px;height:14px;margin-top:6px;border-radius:50% 50% 55% 55%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:xmasBlink 1.2s steps(1,end) infinite;animation-delay:var(--d)}
-#xmasLights i::before{content:"";position:absolute;left:3px;top:-5px;width:4px;height:5px;background:#3a3a3a;border-radius:1px}
-@keyframes xmasBlink{0%{opacity:1;filter:brightness(1.3)}33%{opacity:.18;filter:brightness(.7);box-shadow:none}100%{opacity:.18;filter:brightness(.7);box-shadow:none}}
-@keyframes xmasTwinkle{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.35;filter:brightness(.8)}}
-#xmasSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:39}
-#xmasToggle{position:fixed;right:14px;bottom:14px;z-index:60;width:36px;height:36px;border-radius:50%;border:1px solid rgba(128,128,128,.35);background:var(--surface,#fff);color:var(--ink,inherit);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0}
-#xmasToggle:hover{transform:scale(1.08)}
-#xmasToggle[aria-pressed=false]{opacity:.55;filter:grayscale(1)}
-html.xmas-off #xmasLights,html.xmas-off #xmasSnow{display:none}
-@media (prefers-reduced-motion:reduce){#xmasLights i{animation:none}#xmasSnow{display:none}}
-@media print{#xmasLights,#xmasSnow,#xmasToggle{display:none!important}}
-.xmas-logo{position:relative;display:inline-flex;flex:none}
-.xmas-hat{position:absolute;left:-6px;top:-13px;width:26px;height:22px;pointer-events:none;transform:rotate(-14deg);transform-origin:80% 90%;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25));z-index:2}
-.bar .xmas-hat{left:-7px;top:-17px;width:34px;height:28px}
-.xmas-deco{flex:none;display:none;align-items:flex-end;justify-content:center;gap:16px;height:66px;margin-top:4px;pointer-events:none;overflow:visible}
-.xmas-deco.on{display:flex}
-.xmas-deco svg{display:block;overflow:visible}
-.xmas-deco .orn{animation:xmasTwinkle 2.2s ease-in-out infinite;animation-delay:var(--d,0s)}
-.xmas-parol{transform-origin:50% 0;animation:xmasSwing 4.6s ease-in-out infinite;align-self:flex-start}
-.xmas-parol .glow{animation:xmasGlow 2.6s ease-in-out infinite}
-@keyframes xmasSwing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
-@keyframes xmasGlow{0%,100%{opacity:.95}50%{opacity:.55}}
-html.xmas-off .xmas-hat,html.xmas-off .xmas-deco{display:none!important}
-@media (prefers-reduced-motion:reduce){.xmas-parol,.xmas-parol .glow,.xmas-deco .orn{animation:none}}
-</style>
-<script id="xmasJs">
-/* Christmas decoration: twinkling lights along the top + falling snowflakes. Only shown 1 Dec - 6 Jan; the 🎄 button (bottom right) turns it off / on and remembers the choice.
-   To change the dates edit XMAS_FROM / XMAS_TO ([month, day]); to remove it completely, delete this block (the <style id="xmasCss"> and <script id="xmasJs">). */
-(function () {
-  const XMAS_FROM = [12, 1], XMAS_TO = [1, 6];
-  const now = new Date(), md = (now.getMonth() + 1) * 100 + now.getDate();
-  const from = XMAS_FROM[0] * 100 + XMAS_FROM[1], to = XMAS_TO[0] * 100 + XMAS_TO[1];
-  if (!(md >= from || md <= to)) return;
-  const KEY = 'xmasDecor';
-  const get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
-  const set = v => { try { localStorage.setItem(KEY, v); } catch (e) {} };
-  const root = document.documentElement;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* lights */
-  const lights = document.createElement('div'); lights.id = 'xmasLights'; lights.setAttribute('aria-hidden', 'true');
-  const cols = ['#ff4d4d', '#ffd23f', '#3ddc84', '#4da3ff', '#ff8ad8'];
-  const count = Math.max(12, Math.floor(innerWidth / 46));
-  for (let i = 0; i < count; i++) { const b = document.createElement('i'); b.style.setProperty('--c', cols[i % cols.length]); b.style.setProperty('--d', ((i % 3) * 0.4).toFixed(1) + 's'); lights.appendChild(b); }
-  document.body.appendChild(lights);
-
-  /* snow */
-  const cv = document.createElement('canvas'); cv.id = 'xmasSnow'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
-  const ctx = cv.getContext('2d'); let W = 0, H = 0, flakes = [], raf = 0, dark = false, lastCheck = 0;
-  const size = () => { const r = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0);
-    const n = Math.min(55, Math.max(14, Math.round(W * H / 24000)));
-    flakes = Array.from({ length: n }, () => { const r = 4 + Math.random() * 7; return { x: Math.random() * W, y: Math.random() * H, r, s: .3 + r / 14 + Math.random() * .35, d: Math.random() * 6.28, a: Math.random() * 6.28, v: (Math.random() - .5) * .018, br: Math.random() < .6 }; }); };
-  const isDark = () => root.getAttribute('data-theme') === 'dark' || (root.getAttribute('data-theme') !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  /* one six-armed snowflake: 6 arms, each with a pair of small side branches (bigger flakes also get a second pair), drawn as a single path */
-  const flake = f => {
-    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a); ctx.lineWidth = f.r > 8 ? 1.5 : 1.2; ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      ctx.save(); ctx.rotate(i * Math.PI / 3);
-      ctx.moveTo(0, 0); ctx.lineTo(f.r, 0);
-      const b = (p, l) => { const x = f.r * p; ctx.moveTo(x, 0); ctx.lineTo(x + l * .7, -l); ctx.moveTo(x, 0); ctx.lineTo(x + l * .7, l); };
-      b(.55, f.r * .32);
-      if (f.br) b(.8, f.r * .22);
-      ctx.restore();
-    }
-    ctx.stroke(); ctx.restore();
-  };
-  const frame = t => {
-    if (t - lastCheck > 1500) { dark = isDark(); lastCheck = t; }
-    ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = dark ? 'rgba(255,255,255,.9)' : 'rgba(95,150,215,.85)'; ctx.lineCap = 'round';
-    flakes.forEach(f => {
-      f.y += f.s; f.d += .012; f.x += Math.sin(f.d) * .5; f.a += f.v;
-      if (f.y > H + 12) { f.y = -12; f.x = Math.random() * W; }
-      flake(f);
-    });
-    raf = requestAnimationFrame(frame);
-  };
-  const run = () => { if (!raf && !reduce && !root.classList.contains('xmas-off') && !document.hidden) raf = requestAnimationFrame(frame); };
-  const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
-  size(); addEventListener('resize', () => { size(); });
-  document.addEventListener('visibilitychange', () => document.hidden ? stop() : run());
-
-  /* on / off button */
-  const btn = document.createElement('button'); btn.id = 'xmasToggle'; btn.type = 'button'; btn.textContent = '🎄'; btn.title = 'Christmas decoration on / off';
-  const apply = on => { root.classList.toggle('xmas-off', !on); btn.setAttribute('aria-pressed', String(on)); btn.setAttribute('aria-label', on ? 'Turn Christmas decoration off' : 'Turn Christmas decoration on'); on ? run() : stop(); };
-  btn.addEventListener('click', () => { const on = root.classList.contains('xmas-off'); set(on ? 'on' : 'off'); apply(on); });
-  document.body.appendChild(btn);
-
-  /* Santa hat on the logo + small tree and Filipino parol (star lantern) at the bottom of the sidebar (only when the sidebar has spare room) */
-  const NS = 'http://www.w3.org/2000/svg';
-  const starPts = (cx, cy, R, r, n) => Array.from({ length: n * 2 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? r : R; return (cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1); }).join(' ');
-  const HAT = '<svg viewBox="0 0 44 36" aria-hidden="true"><path d="M6 27C7 12 16 4 28 5c6 1 10 5 11 11 .6 3.8.2 7.6-.6 11z" fill="#d62828"/><path d="M28 5c6 1 10 5 11 11" fill="none" stroke="#a61b1b" stroke-width="1.2" stroke-linecap="round" opacity=".6"/><circle cx="40" cy="13" r="4.4" fill="#fff"/><rect x="2" y="25" width="38" height="9" rx="4.5" fill="#fff" stroke="#e1e5ea"/></svg>';
-  const TREE = '<svg width="46" height="60" viewBox="0 0 48 62" aria-hidden="true"><polygon points="24,6 38,26 10,26" fill="#1f7a3d"/><polygon points="24,16 42,42 6,42" fill="#269248"/><polygon points="24,28 46,56 2,56" fill="#2fa854"/><rect x="21" y="55" width="6" height="7" rx="1" fill="#7a4a21"/><polygon points="' + starPts(24, 6, 6, 2.6, 5) + '" fill="#ffd23f"/>'
-    + [[19, 24, '#ff4d4d', '0s'], [29, 35, '#ffd23f', '.5s'], [15, 44, '#4da3ff', '1s'], [27, 49, '#ff8ad8', '1.5s'], [34, 51, '#ffd23f', '.8s'], [12, 52, '#ff4d4d', '1.3s']].map(o => '<circle class="orn" style="--d:' + o[3] + '" cx="' + o[0] + '" cy="' + o[1] + '" r="2.1" fill="' + o[2] + '"/>').join('') + '</svg>';
-  const PAROL = '<svg class="xmas-parol" width="46" height="66" viewBox="0 0 48 70" aria-hidden="true"><line x1="24" y1="0" x2="24" y2="9" stroke="#9aa3ad" stroke-width="1.2"/>'
-    + '<polygon points="' + starPts(24, 29, 19, 8.5, 5) + '" fill="#ffcf33" stroke="#e07b00" stroke-width="1" stroke-linejoin="round"/>'
-    + '<polygon class="glow" points="' + starPts(24, 29, 12, 5.5, 5) + '" fill="#ff5a4d"/>'
-    + '<circle class="glow" cx="24" cy="29" r="4.2" fill="#fff6c9"/>'
-    + '<path d="M20 48 L18 66 L22.5 58 Z" fill="#ff4d4d"/><path d="M24 48 L24 68 L26.5 60 Z" fill="#ffcf33"/><path d="M28 48 L30.5 66 L25.5 58 Z" fill="#ff4d4d"/></svg>';
-
-  document.querySelectorAll('img.logo').forEach(img => {
-    if (img.parentElement && img.parentElement.classList.contains('xmas-logo')) return;
-    const w = document.createElement('span'); w.className = 'xmas-logo';
-    img.parentNode.insertBefore(w, img); w.appendChild(img);
-    const hat = document.createElement('span'); hat.className = 'xmas-hat'; hat.innerHTML = HAT; w.appendChild(hat);
-    const sync = () => { hat.style.display = (img.style.display === 'none' || !img.naturalWidth) ? 'none' : ''; };
-    img.addEventListener('load', sync); img.addEventListener('error', sync); sync(); setTimeout(sync, 1500);
-  });
-
-  const side = document.querySelector('.side');
-  if (side) {
-    const deco = document.createElement('div'); deco.className = 'xmas-deco'; deco.setAttribute('aria-hidden', 'true'); deco.innerHTML = TREE + PAROL;
-    const foot = side.querySelector('.side-foot'), tabs = side.querySelector('.tabs');
-    foot ? side.insertBefore(deco, foot) : side.appendChild(deco);
-    let t = 0;
-    const place = () => {                         // show only when the menu list has at least 80px of free space under it
-      deco.classList.remove('on');
-      if (!tabs || root.classList.contains('xmas-off')) return;
-      const kids = [...tabs.children].filter(k => k.offsetParent !== null);
-      if (!kids.length) return;
-      const used = kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top;
-      if (tabs.clientHeight - used > 80) deco.classList.add('on');
-    };
-    const later = () => { clearTimeout(t); t = setTimeout(place, 120); };
-    addEventListener('resize', later);
-    side.addEventListener('click', later);
-    new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ['class'] });
-    setTimeout(place, 400); setTimeout(place, 2500);       // again after the menu has loaded
-  }
-  apply(get() !== 'off');
-})();
-</script>
-
 <style id="quick-jump-css">
 .agn{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.agn:hover{color:var(--blue);text-decoration:underline}
 #qjBtn{margin-left:auto;display:inline-flex;gap:8px;align-items:center;border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
@@ -10616,6 +10835,309 @@ async function out(head,v){const rows=model(v);
 window.agCopy=function(){const a=ssAgents.get(agDrawerName);if(!a)return;
   out(`${a.name} (${a.sup}) - ${ssYmLabel(ssCtx.cym)}`,{att:a.att,qa:a.qa,fcr:a.fcr,wr:a.wr,misRate:a.misRate});};
 window.agSumCopy=function(){const d=window.agSumCopyData;if(!d){say('Pick an agent first');return;}out(`${d.name} (${d.sup}) - ${d.period}`,d);};
+})();
+</script>
+<style id="xmasCss">
+#xmasLights{position:fixed;top:0;left:0;right:0;height:26px;pointer-events:none;z-index:40;display:flex;justify-content:space-between;overflow:hidden}
+#xmasLights::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:linear-gradient(#2e5d3a,#2e5d3a) 0 0/100% 2px no-repeat}
+#xmasLights i{position:relative;width:10px;height:14px;margin-top:6px;border-radius:50% 50% 55% 55%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:xmasBlink 1.2s steps(1,end) infinite;animation-delay:var(--d)}
+#xmasLights i::before{content:"";position:absolute;left:3px;top:-5px;width:4px;height:5px;background:#3a3a3a;border-radius:1px}
+@keyframes xmasBlink{0%{opacity:1;filter:brightness(1.3)}33%{opacity:.18;filter:brightness(.7);box-shadow:none}100%{opacity:.18;filter:brightness(.7);box-shadow:none}}
+@keyframes xmasTwinkle{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.35;filter:brightness(.8)}}
+#xmasSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:39}
+#xmasToggle{position:fixed;right:88px;bottom:31px;z-index:60;width:36px;height:36px;border-radius:50%;border:1px solid rgba(128,128,128,.35);background:var(--surface,#fff);color:var(--ink,inherit);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0}
+#xmasToggle:hover{transform:scale(1.08)}
+#xmasToggle[aria-pressed=false]{opacity:.55;filter:grayscale(1)}
+html.xmas-off #xmasLights,html.xmas-off #xmasSnow{display:none}
+@media (prefers-reduced-motion:reduce){#xmasLights i{animation:none}#xmasSnow{display:none}}
+@media print{#xmasLights,#xmasSnow,#xmasToggle{display:none!important}}
+.xmas-logo{position:relative;display:inline-flex;flex:none}
+.xmas-hat{position:absolute;left:-6px;top:-13px;width:26px;height:22px;pointer-events:none;transform:rotate(-14deg);transform-origin:80% 90%;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25));z-index:2}
+.bar .xmas-hat{left:-7px;top:-17px;width:34px;height:28px}
+.xmas-deco{flex:none;display:none;align-items:flex-end;justify-content:center;gap:16px;height:66px;margin-top:4px;pointer-events:auto;cursor:pointer;overflow:visible}
+.xmas-deco.on{display:flex}
+.xmas-deco svg{display:block;overflow:visible}
+.xmas-deco .orn{animation:xmasTwinkle 2.2s ease-in-out infinite;animation-delay:var(--d,0s)}
+.xmas-parol{transform-origin:50% 0;animation:xmasSwing 4.6s ease-in-out infinite;align-self:flex-start}
+.xmas-parol .glow{animation:xmasGlow 2.6s ease-in-out infinite}
+@keyframes xmasSwing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes xmasGlow{0%,100%{opacity:.95}50%{opacity:.55}}
+html.xmas-off .xmas-hat{display:none!important}
+html.xmas-off .xmas-deco{opacity:.45;filter:grayscale(1)}
+html.xmas-off .xmas-deco *{animation:none!important}
+#xmasToggle[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.xmas-parol,.xmas-parol .glow,.xmas-deco .orn{animation:none}}
+</style>
+<script id="xmasJs">
+/* Christmas decoration: twinkling lights along the top + falling snowflakes. Only shown 1 Dec - 6 Jan; the 🎄 button (bottom right) turns it off / on and remembers the choice.
+   To change the dates edit XMAS_FROM / XMAS_TO ([month, day]); to remove it completely, delete this block (the <style id="xmasCss"> and <script id="xmasJs">). */
+(function () {
+  const XMAS_FROM = [12, 1], XMAS_TO = [1, 6];
+  const now = new Date(), md = (now.getMonth() + 1) * 100 + now.getDate();
+  const from = XMAS_FROM[0] * 100 + XMAS_FROM[1], to = XMAS_TO[0] * 100 + XMAS_TO[1];
+  if (!(md >= from || md <= to)) return;
+  const KEY = 'xmasDecor';
+  const get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  const set = v => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* lights */
+  const lights = document.createElement('div'); lights.id = 'xmasLights'; lights.setAttribute('aria-hidden', 'true');
+  const cols = ['#ff4d4d', '#ffd23f', '#3ddc84', '#4da3ff', '#ff8ad8'];
+  const count = Math.max(12, Math.floor(innerWidth / 46));
+  for (let i = 0; i < count; i++) { const b = document.createElement('i'); b.style.setProperty('--c', cols[i % cols.length]); b.style.setProperty('--d', ((i % 3) * 0.4).toFixed(1) + 's'); lights.appendChild(b); }
+  document.body.appendChild(lights);
+
+  /* snow */
+  const cv = document.createElement('canvas'); cv.id = 'xmasSnow'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  const ctx = cv.getContext('2d'); let W = 0, H = 0, flakes = [], raf = 0, dark = false, lastCheck = 0;
+  const size = () => { const r = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0);
+    const n = Math.min(55, Math.max(14, Math.round(W * H / 24000)));
+    flakes = Array.from({ length: n }, () => { const r = 4 + Math.random() * 7; return { x: Math.random() * W, y: Math.random() * H, r, s: .3 + r / 14 + Math.random() * .35, d: Math.random() * 6.28, a: Math.random() * 6.28, v: (Math.random() - .5) * .018, br: Math.random() < .6 }; }); };
+  const isDark = () => root.getAttribute('data-theme') === 'dark' || (root.getAttribute('data-theme') !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  /* one six-armed snowflake: 6 arms, each with a pair of small side branches (bigger flakes also get a second pair), drawn as a single path */
+  const flake = f => {
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a); ctx.lineWidth = f.r > 8 ? 1.5 : 1.2; ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      ctx.save(); ctx.rotate(i * Math.PI / 3);
+      ctx.moveTo(0, 0); ctx.lineTo(f.r, 0);
+      const b = (p, l) => { const x = f.r * p; ctx.moveTo(x, 0); ctx.lineTo(x + l * .7, -l); ctx.moveTo(x, 0); ctx.lineTo(x + l * .7, l); };
+      b(.55, f.r * .32);
+      if (f.br) b(.8, f.r * .22);
+      ctx.restore();
+    }
+    ctx.stroke(); ctx.restore();
+  };
+  const frame = t => {
+    if (t - lastCheck > 1500) { dark = isDark(); lastCheck = t; }
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = dark ? 'rgba(255,255,255,.9)' : 'rgba(95,150,215,.85)'; ctx.lineCap = 'round';
+    flakes.forEach(f => {
+      f.y += f.s; f.d += .012; f.x += Math.sin(f.d) * .5; f.a += f.v;
+      if (f.y > H + 12) { f.y = -12; f.x = Math.random() * W; }
+      flake(f);
+    });
+    raf = requestAnimationFrame(frame);
+  };
+  const run = () => { if (!raf && !reduce && !root.classList.contains('xmas-off') && !document.hidden) raf = requestAnimationFrame(frame); };
+  const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+  size(); addEventListener('resize', () => { size(); });
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : run());
+
+  /* on / off button */
+  const btn = document.createElement('button'); btn.id = 'xmasToggle'; btn.type = 'button'; btn.textContent = '🎄'; btn.title = 'Christmas decoration on / off';
+  const apply = on => { root.classList.toggle('xmas-off', !on); btn.setAttribute('aria-pressed', String(on)); btn.setAttribute('aria-label', on ? 'Turn Christmas decoration off' : 'Turn Christmas decoration on'); on ? run() : stop(); };
+  btn.addEventListener('click', () => { const on = root.classList.contains('xmas-off'); set(on ? 'on' : 'off'); apply(on); });
+  document.body.appendChild(btn);
+
+  /* Santa hat on the logo + small tree and Filipino parol (star lantern) at the bottom of the sidebar (only when the sidebar has spare room) */
+  const NS = 'http://www.w3.org/2000/svg';
+  const starPts = (cx, cy, R, r, n) => Array.from({ length: n * 2 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? r : R; return (cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1); }).join(' ');
+  const HAT = '<svg viewBox="0 0 44 36" aria-hidden="true"><path d="M6 27C7 12 16 4 28 5c6 1 10 5 11 11 .6 3.8.2 7.6-.6 11z" fill="#d62828"/><path d="M28 5c6 1 10 5 11 11" fill="none" stroke="#a61b1b" stroke-width="1.2" stroke-linecap="round" opacity=".6"/><circle cx="40" cy="13" r="4.4" fill="#fff"/><rect x="2" y="25" width="38" height="9" rx="4.5" fill="#fff" stroke="#e1e5ea"/></svg>';
+  const TREE = '<svg width="46" height="60" viewBox="0 0 48 62" aria-hidden="true"><polygon points="24,6 38,26 10,26" fill="#1f7a3d"/><polygon points="24,16 42,42 6,42" fill="#269248"/><polygon points="24,28 46,56 2,56" fill="#2fa854"/><rect x="21" y="55" width="6" height="7" rx="1" fill="#7a4a21"/><polygon points="' + starPts(24, 6, 6, 2.6, 5) + '" fill="#ffd23f"/>'
+    + [[19, 24, '#ff4d4d', '0s'], [29, 35, '#ffd23f', '.5s'], [15, 44, '#4da3ff', '1s'], [27, 49, '#ff8ad8', '1.5s'], [34, 51, '#ffd23f', '.8s'], [12, 52, '#ff4d4d', '1.3s']].map(o => '<circle class="orn" style="--d:' + o[3] + '" cx="' + o[0] + '" cy="' + o[1] + '" r="2.1" fill="' + o[2] + '"/>').join('') + '</svg>';
+  const PAROL = '<svg class="xmas-parol" width="46" height="66" viewBox="0 0 48 70" aria-hidden="true"><line x1="24" y1="0" x2="24" y2="9" stroke="#9aa3ad" stroke-width="1.2"/>'
+    + '<polygon points="' + starPts(24, 29, 19, 8.5, 5) + '" fill="#ffcf33" stroke="#e07b00" stroke-width="1" stroke-linejoin="round"/>'
+    + '<polygon class="glow" points="' + starPts(24, 29, 12, 5.5, 5) + '" fill="#ff5a4d"/>'
+    + '<circle class="glow" cx="24" cy="29" r="4.2" fill="#fff6c9"/>'
+    + '<path d="M20 48 L18 66 L22.5 58 Z" fill="#ff4d4d"/><path d="M24 48 L24 68 L26.5 60 Z" fill="#ffcf33"/><path d="M28 48 L30.5 66 L25.5 58 Z" fill="#ff4d4d"/></svg>';
+
+  document.querySelectorAll('img.logo').forEach(img => {
+    if (img.parentElement && img.parentElement.classList.contains('xmas-logo')) return;
+    const w = document.createElement('span'); w.className = 'xmas-logo';
+    img.parentNode.insertBefore(w, img); w.appendChild(img);
+    const hat = document.createElement('span'); hat.className = 'xmas-hat'; hat.innerHTML = HAT; w.appendChild(hat);
+    const sync = () => { hat.style.display = (img.style.display === 'none' || !img.naturalWidth) ? 'none' : ''; };
+    img.addEventListener('load', sync); img.addEventListener('error', sync); sync(); setTimeout(sync, 1500);
+  });
+
+  const side = document.querySelector('.side');
+  if (side) {
+    const deco = document.createElement('div'); deco.className = 'xmas-deco'; deco.setAttribute('aria-hidden', 'true'); deco.innerHTML = TREE + PAROL;
+    const foot = side.querySelector('.side-foot'), tabs = side.querySelector('.tabs');
+    deco.title = 'Click to turn the Christmas decoration on / off'; deco.addEventListener('click', () => btn.click());
+    foot ? side.insertBefore(deco, foot) : side.appendChild(deco);
+    let t = 0;
+    const place = () => {                         // show only when the menu list has at least 80px of free space under it
+      deco.classList.remove('on'); btn.hidden = false;      // the tree in the menu is the on / off button; the corner button only shows when the menu has no room for it
+      if (!tabs) return;
+      const kids = [...tabs.children].filter(k => k.offsetParent !== null);
+      if (!kids.length) return;
+      const used = kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top;
+      if (tabs.clientHeight - used > 80) deco.classList.add('on');
+      btn.hidden = deco.classList.contains('on');
+    };
+    const later = () => { clearTimeout(t); t = setTimeout(place, 120); };
+    addEventListener('resize', later);
+    side.addEventListener('click', later);
+    new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ['class'] });
+    setTimeout(place, 400); setTimeout(place, 2500);       // again after the menu has loaded
+  }
+  apply(get() !== 'off');
+})();
+</script>
+<button type="button" class="chat-fab" id="chatFab" title="Chat" aria-label="Open chat" hidden>💬<span class="chat-badge" hidden></span></button>
+<script>
+/* Floating chat: the chat panel now opens as a window over any page */
+(function () {
+  if (location.hash === '#chatTab') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }     // the chat is a window now, not a page
+  var win = document.getElementById('chatTab'), fab = document.getElementById('chatFab');
+  var bar = document.createElement('div'); bar.className = 'chat-float-bar';
+  bar.innerHTML = '<span>💬 Chat</span><button type="button" aria-label="Close chat">✕</button>';
+  win.insertBefore(bar, win.firstChild);
+  window.chatFloatOn = false;
+  function setOpen(on) { window.chatFloatOn = on; win.classList.toggle('open', on); if (on) chatOpen(); }
+  fab.onclick = function () { setOpen(!window.chatFloatOn); };
+  bar.querySelector('button').onclick = function () { setOpen(false); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && window.chatFloatOn) setOpen(false); });
+  var origShowTab = showTab;
+  showTab = function (id) { if (id === 'chatTab') { setOpen(true); setTimeout(function () { try { history.replaceState(null, '', '#' + (activeTab || '')); } catch (e) {} }, 0); return; } return origShowTab.apply(this, arguments); };
+  setInterval(function () {
+    fab.hidden = (typeof AUTH !== 'undefined' && !AUTH);
+    if (fab.hidden && window.chatFloatOn) { window.chatFloatOn = false; win.classList.remove('open'); }
+    win.classList.toggle('wide', !!(chat.me && chat.me.sup));
+  }, 1000);
+  setInterval(function () { if (window.chatFloatOn && !document.hidden && chat.me) chatRefresh(); }, 8000);
+})();
+</script>
+<script>
+/* Dispute approvals: uses the chat sign-in; the server allows supervisors only */
+(() => {
+  let items = [], mis = false, sortBy = '', sortDir = 1;
+  const months = new Set();
+  const box = () => $('dpList');
+  const say = t => { box().textContent = t; };
+  /* sign in from here (same login as the Chat page) */
+  function signIn() {
+    return new Promise(done => {
+      const d = document.createElement('dialog');
+      d.innerHTML = `<h3>Supervisor sign in</h3><p><input id="dpUser" autocomplete="username" placeholder="Disney Hub ID" value="${esc(chatUserId())}"></p>
+        <p><input id="dpPw" type="password" autocomplete="current-password" placeholder="Chat password"></p><p id="dpMsg"></p>
+        <p><button type="button" id="dpGo">Sign in</button> <button type="button" id="dpNo">Cancel</button></p>`;
+      document.body.appendChild(d);
+      const end = ok => { d.close(); d.remove(); done(ok); };
+      const go = async () => {
+        try {
+          const j = await chatApi({ action: 'login', u: $('dpUser').value.trim(), p: $('dpPw').value }, true);
+          localStorage.setItem(CHAT_USER_KEY, j.u); localStorage.setItem(CHAT_TOKEN_KEY, j.token || ''); chat.me = null; end(true);
+        } catch (e) { $('dpMsg').textContent = e.setup ? 'Create your chat password on the Chat page first.' : e.message; }
+      };
+      d.addEventListener('cancel', e => { e.preventDefault(); end(false); });
+      d.showModal();
+      $('dpGo').onclick = go; $('dpNo').onclick = () => end(false);
+      $('dpPw').onkeydown = e => { if (e.key === 'Enter') go(); };
+    });
+  }
+  async function decide(x, status) {
+    const send = () => chatApi({ action: 'decide', u: chatUserId(), gid: x.gid, row: x.row, stamp: x.stamp, status }, true);
+    try { if (!chatUserId()) throw Object.assign(new Error('not signed in'), { login: true }); await send(); }
+    catch (e) { if (!e.login && e.message !== 'unknown user') throw e; if (!await signIn()) throw new Error('sign-in cancelled'); await send(); }
+  }
+  function signInButton(after) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = '🔑 Sign in to approve disputes';
+    b.onclick = async () => { if (await signIn()) { b.remove(); after(); } };
+    return b;
+  }
+  function draw() {
+    $('dpDates').hidden = mis;      // misroutes have no shift date
+    const monthOf = x => ymd(field(x, /shift date/i)).slice(0, 7);
+    const label = m => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const all = [...new Set(items.filter(x => x.gid !== '1993477318').map(monthOf).filter(m => /^\d{4}-\d\d$/.test(m)))].sort().reverse();
+    $('dpMonths').innerHTML = all.map(m => `<label style="display:block;white-space:nowrap"><input type="checkbox" value="${m}" ${months.has(m) ? 'checked' : ''}> ${label(m)}</label>`).join('') + '<p><button type="button" id="dpClear">All months</button></p>';
+    $('dpMonthSum').textContent = (months.size === 0 ? 'All months' : months.size === 1 ? label([...months][0]) : months.size + ' months') + ' ▾';
+    const inRange = x => mis || !months.size || months.has(monthOf(x));
+    const list = items.filter(x => (x.gid === '1993477318') === mis && inRange(x) && ($('dpShow').value === 'all' || $('dpShow').value === (!x.status ? 'pending' : /^approved$/i.test(x.status) ? 'approved' : /^(denied|rejected|declined)$/i.test(x.status) ? 'denied' : '')));
+    if (!list.length) return say('No disputes to show.');
+    const keys = [...new Set(list.flatMap(x => x.fields.map(f => f[0])))];
+    const cols = ['Type', 'Status', ...keys];
+    const val = (x, c) => c === 'Type' ? x.type : c === 'Status' ? (x.status || 'Pending') : (x.fields.find(f => f[0] === c) || ['', ''])[1];
+    const num = v => /^\d{1,2}:\d\d/.test(v) ? Date.parse('1/1/2000 ' + v) : /^\d{1,2}\/\d{1,2}\/\d{4}/.test(v) ? Date.parse(v) : NaN;
+    if (sortBy) list.sort((p, q) => {
+      const u = val(p, sortBy), v = val(q, sortBy), d = num(u) - num(v);
+      return sortDir * (Number.isNaN(d) ? u.localeCompare(v, undefined, { numeric: true }) : d);
+    });
+    const cell = 'padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border)';
+    box().innerHTML = `<div class="panel" style="overflow:auto;max-height:75vh"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="${cell}">Action</th>`
+      + cols.map(c => `<th data-sort="${esc(c)}" style="${cell};cursor:pointer;white-space:nowrap">${esc(c.replace(/[\s:]+$/, ''))}${c === sortBy ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')
+      + '</tr></thead><tbody>' + list.map(x => {
+        const ok = /^approved$/i.test(x.status), no = /^(denied|rejected|declined)$/i.test(x.status);
+        const tint = ok ? ';background:rgba(34,197,94,.16)' : no ? ';background:rgba(239,68,68,.14)' : '';
+        const btn = (s, icon, title, done) => `<button type="button" data-i="${items.indexOf(x)}" data-s="${s}" ${done ? `disabled title="Already ${s.toLowerCase()}" style="filter:grayscale(1);opacity:.35;cursor:default"` : `title="${title}"`}>${icon}</button>`;
+        return `<tr><td style="${cell}${tint};white-space:nowrap">${btn('Approved', '✅', 'Approve', ok)} ${btn('Denied', '❌', 'Deny', no)}</td>`
+          + cols.map(c => `<td style="${cell}${tint}${/reason/i.test(c) ? ';min-width:220px;white-space:pre-wrap' : ''}">${esc(val(x, c))}</td>`).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  async function load() {
+    const ask = () => { box().textContent = ''; box().appendChild(signInButton(load)); };
+    if (!chatUserId()) return ask();
+    say('Loading…');
+    try { items = (await chatApi({ action: 'disputes', u: chatUserId() })).items; draw(); }
+    catch (e) { if (e.login || e.message === 'unknown user') ask(); else say('Couldn’t load disputes: ' + e.message); }
+  }
+  box().addEventListener('click', async e => {
+    const b = e.target.closest('button[data-s]');
+    if (!b) return;
+    const x = items[b.dataset.i], status = b.dataset.s;
+    if (!confirm((x.status ? 'Change ' + x.status + ' to ' + status : status === 'Approved' ? 'Approve' : 'Deny') + ' for this dispute?')) return;
+    b.disabled = true;
+    try { await decide(x, status); x.status = status; draw(); }
+    catch (err) { alert('Not saved: ' + err.message); b.disabled = false; }
+  });
+  /* Monthly view: Approve / Deny on days with a pending attendance dispute */
+  let cache = [], cachedAt = 0, calBtn = null;
+  const cal = $('rosterCal');
+  const ymd = v => { const m = String(v).match(/(\d+)\/(\d+)\/(\d{4})/); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : v; };
+  const field = (x, re) => (x.fields.find(([k]) => re.test(k) && !/submitted/i.test(k)) || ['', ''])[1];
+  async function decorate() {
+    if (!cal.querySelector('.cal-day[data-d]')) return;
+    const need = () => { if (!calBtn) { calBtn = signInButton(() => { calBtn = null; cachedAt = 0; decorate(); }); cal.before(calBtn); } };
+    if (!chatUserId()) return need();
+    if (Date.now() - cachedAt > 60000) {
+      cachedAt = Date.now();
+      try { cache = (await chatApi({ action: 'disputes', u: chatUserId() })).items; } catch (e) { cachedAt = 0; if (e.login || e.message === 'unknown user') need(); return; }
+    }
+    if (calBtn) { calBtn.remove(); calBtn = null; }
+    cal.querySelectorAll('.dp-day').forEach(n => n.remove());
+    cache.forEach((x, i) => {
+      if (x.status || x.gid === '1993477318') return;
+      const day = [...cal.querySelectorAll('.cal-day[data-d]')].find(c => c.dataset.d === ymd(field(x, /date/i)) && normName(c.dataset.a) === normName(field(x, /agent/i)));
+      if (!day) return;
+      const tip = x.fields.map(([k, v]) => k + ': ' + v).join('\n');
+      day.insertAdjacentHTML('beforeend', `<div class="dp-day cal-note" title="${esc(tip)}">⏳ ${esc(x.type)}<br><button type="button" data-i="${i}" data-s="Approved">✅ Approve</button> <button type="button" data-i="${i}" data-s="Denied">❌ Deny</button></div>`);
+    });
+  }
+  new MutationObserver(decorate).observe(cal, { childList: true });
+  cal.addEventListener('click', async e => {
+    const b = e.target.closest('.dp-day button');
+    if (!b) return;
+    e.stopPropagation();
+    const x = cache[b.dataset.i], status = b.dataset.s;
+    if (!confirm((status === 'Approved' ? 'Approve' : 'Deny') + ' this dispute?\n\n' + b.parentNode.title)) return;
+    b.disabled = true;
+    try { await decide(x, status); x.status = status; decorate(); }
+    catch (err) { alert('Not saved: ' + err.message); b.disabled = false; }
+  }, true);
+  box().addEventListener('click', e => {
+    const th = e.target.closest('th[data-sort]');
+    if (!th) return;
+    sortDir = sortBy === th.dataset.sort ? -sortDir : 1; sortBy = th.dataset.sort; draw();
+  });
+  $('dpShow').onchange = draw;
+  $('dpMonths').addEventListener('change', e => { e.target.checked ? months.add(e.target.value) : months.delete(e.target.value); draw(); });
+  $('dpMonths').addEventListener('click', e => { if (e.target.id === 'dpClear') { e.stopPropagation(); months.clear(); draw(); } });
+  document.addEventListener('click', e => { if ($('dpDates').open && !$('dpDates').contains(e.target)) $('dpDates').open = false; });
+  $('dpRefresh').onclick = load;
+  const showDisputes = m => () => {
+    mis = m;
+    const panel = $(m ? 'misDisputesTab' : 'disputesTab'), other = $(m ? 'disputesTab' : 'misDisputesTab');
+    while (other.firstChild) panel.appendChild(other.firstChild);
+    load();
+  };
+  TAB_RENDERERS.disputesTab = showDisputes(false);
+  TAB_RENDERERS.misDisputesTab = showDisputes(true);
+  if (/^#(misD|d)isputesTab$/.test(location.hash)) showTab(location.hash.slice(1));
 })();
 </script>
 </body>
