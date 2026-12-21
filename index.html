@@ -11067,8 +11067,9 @@ html.xmas-off .xmas-deco *{animation:none!important}
     const keys = [...new Set(list.flatMap(x => x.fields.map(f => f[0])))];
     const col = re => keys.find(k => re.test(k.replace(/\s+/g, ' ').trim())) || '';
     const wanted = mis ? [/^(?!.*submitted).*agent/i, /incident/i, /reason/i] : [/^(?!.*submitted).*agent/i, /shift date/i, /log-?in time/i, /log-?out time/i, /reason/i];
-    const cols = [...wanted.map(col).filter(Boolean), 'Action', 'Status', 'Decided By', 'Decided At'];
-    const val = (x, c) => c === 'Type' ? x.type : c === 'Status' ? (x.status || 'Pending') : (x.fields.find(f => f[0] === c) || ['', ''])[1];
+    const [agentCol, ...rest] = wanted.map(col).filter(Boolean);
+    const cols = [agentCol, 'Date Submitted', ...rest, 'Action', 'Status', 'Decided By', 'Decided At'];
+    const val = (x, c) => c === 'Date Submitted' ? x.stamp : c === 'Type' ? x.type : c === 'Status' ? (x.status || 'Pending') : (x.fields.find(f => f[0] === c) || ['', ''])[1];
     const num = v => /^\d{1,2}:\d\d/.test(v) ? Date.parse('1/1/2000 ' + v) : /^\d{1,2}\/\d{1,2}\/\d{4}/.test(v) ? Date.parse(v) : NaN;
     if (sortBy) list.sort((p, q) => {
       const u = val(p, sortBy), v = val(q, sortBy), d = num(u) - num(v);
