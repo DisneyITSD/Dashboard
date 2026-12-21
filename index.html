@@ -11051,7 +11051,7 @@ html.xmas-off .xmas-deco *{animation:none!important}
     const list = items.filter(x => (x.gid === '1993477318') === mis && inRange(x) && ($('dpShow').value === 'all' || $('dpShow').value === (!x.status ? 'pending' : /^approved$/i.test(x.status) ? 'approved' : /^(denied|rejected|declined)$/i.test(x.status) ? 'denied' : '')));
     if (!list.length) return say('No disputes to show.');
     const keys = [...new Set(list.flatMap(x => x.fields.map(f => f[0])))];
-    const cols = ['Type', 'Status', 'Decided By', ...keys.filter(k => k !== 'Decided By')];
+    const cols = ['Type', 'Status', 'Decided By', 'Decided At', ...keys.filter(k => k !== 'Decided By' && k !== 'Decided At')];
     const val = (x, c) => c === 'Type' ? x.type : c === 'Status' ? (x.status || 'Pending') : (x.fields.find(f => f[0] === c) || ['', ''])[1];
     const num = v => /^\d{1,2}:\d\d/.test(v) ? Date.parse('1/1/2000 ' + v) : /^\d{1,2}\/\d{1,2}\/\d{4}/.test(v) ? Date.parse(v) : NaN;
     if (sortBy) list.sort((p, q) => {
