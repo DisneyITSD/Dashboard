@@ -11085,7 +11085,7 @@ html.xmas-off .xmas-deco *{animation:none!important}
         return '<tr style="cursor:pointer">' + cols.map(c => c === 'Action'
           ? `<td style="${cell}${tint};white-space:nowrap">${btn('Approved', '✅', 'Approve', ok)} ${btn('Denied', '❌', 'Deny', no)}</td>`
           : /reason/i.test(c)
-          ? `<td class="dp-reason" style="${cell}${tint};cursor:pointer;width:100%;max-width:0;min-width:220px"><div class="dp-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(val(x, c))}</div><div class="dp-more" hidden style="margin-top:8px;opacity:.75">${x.fields.filter(([k]) => /supervisor|submitted/i.test(k)).map(([k, v]) => esc(k.replace(/[\s:]+$/, '') + ': ' + v)).join('<br>')}</div></td>`
+          ? `<td class="dp-reason" style="${cell}${tint};cursor:pointer;width:100%;max-width:0;min-width:220px"><div class="dp-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(val(x, c))}</div><div class="dp-more" hidden style="margin-top:8px;opacity:.75">${x.fields.filter(([k]) => /submitted/i.test(k)).map(([k, v]) => esc(k.replace(/[\s:]+$/, '') + ': ' + v)).join('<br>')}</div></td>`
           : `<td style="${cell}${tint};white-space:nowrap">${esc(val(x, c))}</td>`).join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
