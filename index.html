@@ -705,7 +705,7 @@ button.trk-ca:hover{color:var(--ink,#111827);border-color:var(--muted,#6b7280)}
 *{scrollbar-width:thin;scrollbar-color:#c9ced8 transparent}
 body{font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 .app{display:flex;min-height:100vh}.main{flex:1;min-width:0}
-.main .tab-panel{padding:0 36px 48px;max-width:1700px}
+.main .tab-panel{padding:0 36px 48px;max-width:none}
 /* Table pages fill the window: zooming the browser out gives the table more room instead of leaving an empty strip on the right */
 .main .tab-panel:has(.schedule-container){max-width:none}
 
@@ -5614,6 +5614,8 @@ const recCols = kind => {
 /* a clock value from the ATTENDANCE TIME tab / the Called Off tab as h:mm AM/PM (blank and FALSE as '') */
 /* Actual log-in / log-out of an Absenteeism record: read straight from the LOLI Actual sheet for every record (same shift matching as the calendar).
    Blank (—) when the agent has no LOLI record for that shift, or the last session has no log-out yet. */
+const recClock = v => { const t = String(v ?? '').trim(); if (!t || up(t) === 'FALSE') return ''; const m = parseClock(t); return m == null ? t : fmtAMPM(toHHMM(m)); };
+/* Actual log-in / log-out of a Running Late / Left Early record: the LOLI first, then the ATTENDANCE TIME entry, then the Called Off tab's own columns */
 function recActual(r, te) {
   const d = normalizeDate(r['EST Date']);
   if (!d) return { login: '', logout: '' };
@@ -5621,11 +5623,11 @@ function recActual(r, te) {
   let shift = real ? shiftFor(real, d) : '';
   if (!parseShift(shift)) shift = normShift(r['Shift Time']);
   const rec = parseShift(shift) ? loliFor(ag, d, shift) : null;
-  if (!rec) return { login: '', logout: '' };
-  const open = typeof loliOpen === 'function' && loliOpen(ag, rec);      // last session has no log-out yet: not a final log-out
+  const e = te && te.get(normName(r.Name) + '|' + d);
+  const open = !!rec && typeof loliOpen === 'function' && loliOpen(ag, rec);      // last session has no log-out yet: not a final log-out
   return {
-    login: rec.login != null ? loliClock(rec.login) : '',
-    logout: rec.logout != null && !open ? loliClock(rec.logout) : ''
+    login: rec && rec.login != null ? loliClock(rec.login) : recClock(e?.login || r['Actual Login Time']),
+    logout: rec && rec.logout != null && !open ? loliClock(rec.logout) : recClock(e?.logout || r['Actual Logout Time'])
   };
 }
 const recordCell = (r, c) => {
@@ -7740,7 +7742,7 @@ function trackerSummary(info) {
   return c;
 }
 const trackerPct = c => c.pct == null ? '—' : c.pct.toFixed(1) + '%';
-const trackerShort = c => c.shortMin ? fmtHrs(c.shortMin / 60) : '—';      // total short hours as h:mm
+const trackerShort = c => { if (!c.shortMin) return '—'; const t = Math.round(c.shortMin * 60), p = n => String(n).padStart(2, '0'); return `${p(Math.floor(t / 3600))}:${p(Math.floor(t % 3600 / 60))}:${p(t % 60)}`; };      // total lost hours (time logged out during shifts) as HH:MM:SS
 
 /* "120 min missed" or "330 min missed (est. half shift)" */
 /* seconds -> "18 sec", "1 min 18 sec" or "5 min" (exact, not rounded) */
@@ -8309,6 +8311,9 @@ function trackerShiftInfo(info) {
 }
 
 function trackerGridHtml(rows, monthOf, days, today) {
+  /* Days with only lost hours (SH): counted as Present (not in Late / Left early) and not deducted from the %; the cell shows a check in amber */
+  const monthOfAll = monthOf;
+  monthOf = r => monthOfAll(r).map(x => x.kind === 'partial' && x.code === 'SH' ? { ...x, kind: 'present', code: TRACKER_STATUS.present.icon, lostHrsDay: true } : x);
   if (!rows.length) return '<div class="empty" style="--c:#6c757d">No agents found</div>';
 
   if (trackerPctSort) {
@@ -8340,12 +8345,12 @@ function trackerGridHtml(rows, monthOf, days, today) {
       <td class="trk-sum" title="Called off / NCNS">${team.c.absent}</td>
       <td class="trk-sum" title="Leave">${team.c.leave}${halfTxt(team.c)}</td>
       <td class="trk-sum${trackerBand(team.c.pct)}" title="Team hours worked / hours expected">${trackerPct(team.c)}</td>
-      <td class="trk-sum" title="Team total short hours (h:mm)">${trackerShort(team.c)}</td>
+      <td class="trk-sum" title="Team total lost hours (HH:MM:SS)">${trackerShort(team.c)}</td>
       <td colspan="${days.length}"></td></tr>`;
 
   const body = rows.map(r => {
     const info = monthOf(r), c = trackerSummary(info), sh = trackerShiftInfo(info);
-    const cells = info.map(x => `<td class="trk-cell st-${x.kind}" title="${esc(trackerTip(x))}">${esc(x.code)}${x.estimated ? '*' : ''}${x.half ? '½' : ''}</td>`).join('');
+    const cells = info.map(x => `<td class="trk-cell st-${x.lostHrsDay ? 'partial' : x.kind}" title="${esc(trackerTip(x))}">${esc(x.code)}${x.estimated ? '*' : ''}${x.half ? '½' : ''}</td>`).join('');
     return `<tr class="${supClass(r.Supervisor)}" style="${supStyle(r.Supervisor)}">
       <td class="trk-agent">${esc(r.Name)}</td>
       <td class="trk-shift" title="${esc(sh.tip)}">${esc(sh.text)}${sh.varies ? ' 🔁' : ''}</td>
@@ -8355,12 +8360,12 @@ function trackerGridHtml(rows, monthOf, days, today) {
       <td class="trk-sum" title="Called off / NCNS">${c.absent}</td>
       <td class="trk-sum" title="Leave">${c.leave}${halfTxt(c)}</td>
       <td class="trk-sum${trackerBand(c.pct)}" title="Hours worked / hours expected (green 95%+, amber 91-94.9%, red below 91%)">${trackerPct(c)}</td>
-      <td class="trk-sum" title="Total short hours: time logged out during the shift (h:mm)">${trackerShort(c)}</td>
+      <td class="trk-sum" title="Total lost hours: time logged out during the shift (HH:MM:SS)">${trackerShort(c)}</td>
       ${cells}</tr>`;
   }).join('');
 
   return `<div class="panel"><div class="schedule-container"><table class="nosort trk-grid">
-    <thead><tr><th>👤 Agent</th><th title="Usual shift for the month (EST). 🔁 = shift changes during the month">🕒 Shift (EST)</th><th title="Expected days">Exp</th><th title="Present">✔</th><th title="Late / Left early">◐</th><th title="Called off / NCNS">✖</th><th title="Leave">🌴</th><th class="sortable" onclick="toggleTrackerPctSort()" title="Click to sort by attendance % (lowest first, highest first, then by name)">%${sortArrow}</th><th title="Total short hours: time logged out during the shift (h:mm)">⏱ Short</th>${head}</tr></thead>
+    <thead><tr><th>👤 Agent</th><th title="Usual shift for the month (EST). 🔁 = shift changes during the month">🕒 Shift (EST)</th><th title="Expected days">Exp</th><th title="Present">✔</th><th title="Late / Left early">◐</th><th title="Called off / NCNS">✖</th><th title="Leave">🌴</th><th class="sortable" onclick="toggleTrackerPctSort()" title="Click to sort by attendance % (lowest first, highest first, then by name)">%${sortArrow}</th><th title="Total lost hours: time logged out during the shift (HH:MM:SS)">⏱ Lost Hours</th>${head}</tr></thead>
     <tbody>${totalRow}${body}</tbody></table></div></div>`;
 }
 
