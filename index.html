@@ -2051,7 +2051,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
 
 <!-- ============ LBPRR (Break / Overbreak / Lunch / Overlunch / Restroom / Project + logged-in hours) ============ -->
 <section class="tab-panel" id="lbprrTab" hidden>
-  <div class="view-hint">☕ Break, Overbreak, Lunch, Overlunch, Restroom and Project time per agent per shift (LBPRR sheet), with the Total Logged-in Hours from the LOLI Actual sheet.</div>
+  <div class="view-hint">☕ Break, Overbreak, Lunch, Overlunch, Restroom, Project, Meeting and Training time per agent per shift (LBPRR sheet), with the Total Logged-in Hours from the LOLI Actual sheet.</div>
   <div class="controls">
     <span class="per-host" id="lbprrPerHost"></span>
     <select id="lbprrSup" onchange="buildLbprr()"><option>All Supervisors</option></select>
@@ -2073,10 +2073,10 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     <div class="schedule-container">
       <table id="lbprrTable" class="nosort">
         <thead><tr>
-          <th data-sort="name" title="Click to sort">👤 Agent Name <span class="ut-arr"></span></th><th data-sort="date" title="Click to sort">📅 Shift Date <span class="ut-arr"></span></th><th data-sort="brk" title="Click to sort">☕ Break <span class="ut-arr"></span></th><th data-sort="lunch" title="Click to sort">🍽️ Lunch <span class="ut-arr"></span></th><th data-sort="rest" title="Click to sort">🚻 Restroom <span class="ut-arr"></span></th><th data-sort="proj" title="Click to sort">📁 Project <span class="ut-arr"></span></th><th data-sort="hours" title="Click to sort">⏱ Total Logged-in Hours <span class="ut-arr"></span></th>
+          <th data-sort="name" title="Click to sort">👤 Agent Name <span class="ut-arr"></span></th><th data-sort="date" title="Click to sort">📅 Shift Date <span class="ut-arr"></span></th><th data-sort="brk" title="Click to sort">☕ Break <span class="ut-arr"></span></th><th data-sort="lunch" title="Click to sort">🍽️ Lunch <span class="ut-arr"></span></th><th data-sort="rest" title="Click to sort">🚻 Restroom <span class="ut-arr"></span></th><th data-sort="proj" title="Click to sort">📁 Project <span class="ut-arr"></span></th><th data-sort="meet" title="Click to sort">👥 Meeting <span class="ut-arr"></span></th><th data-sort="train" title="Click to sort">🎓 Training <span class="ut-arr"></span></th><th data-sort="hours" title="Click to sort">⏱ Total Logged-in Hours <span class="ut-arr"></span></th>
         </tr></thead>
         <tbody></tbody>
-        <tfoot><tr id="lbprrTotal"><td>Total</td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tfoot>
+        <tfoot><tr id="lbprrTotal"><td>Total</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tfoot>
       </table>
     </div>
   </div>
@@ -5379,7 +5379,7 @@ function calActualHtml(a, c, ph, r) {
 }
 
 /* Unavailable-time lines for one calendar day (Break, Lunch, Restroom, Project from the LBPRR sheet; date = EST shift date) */
-const UT_CAL_LABELS = { brk: '☕ Break', lunch: '🍽️ Lunch', rest: '🚻 Restroom', proj: '📁 Project' };
+const UT_CAL_LABELS = { brk: '☕ Break', lunch: '🍽️ Lunch', rest: '🚻 Restroom', proj: '📁 Project', meet: '👥 Meeting', train: '🎓 Training' };
 function utCalHtml(map, name, date) {
   const o = map.get(normName(name) + '|' + date);
   if (!o) return '';
@@ -6968,7 +6968,7 @@ const LOLI_HOURS_INCLUDE_LUNCH = true;
    Columns are found by their header words, so the order in the sheet doesn't matter. Times are shown as written in the sheet.
    Total Logged-in Hours is looked up in the LOLI Actual tab by agent name + shift date.
    Colour legend: Break >= 0:46:00 and Lunch >= 1:01:00 = red; Total Logged-in Hours < 11:00:00 = yellow; Overbreak / Overlunch of 0:00:00 are left blank. */
-const LBPRR_COLS = [['brk', 'Break'], ['lunch', 'Lunch'], ['rest', 'Restroom'], ['proj', 'Project']];
+const LBPRR_COLS = [['brk', 'Break'], ['lunch', 'Lunch'], ['rest', 'Restroom'], ['proj', 'Project'], ['meet', 'Meeting'], ['train', 'Training']];
 const UT_BREAK_RED = 46 * 60, UT_LUNCH_RED = 61 * 60, UT_HOURS_MIN = 11 * 3600;
 const utSel = { m: new Set(), d: new Set() };
 let utInit = false;
@@ -7004,18 +7004,18 @@ function convertRawUnavail(rows) {
     if (+m[1] > 12 && +m[3] === 0) return +m[1] * 60 + +m[2];          // "44:25:00" = 44 min 25 s read as h:mm:ss by the sheet
     return +m[1] * 3600 + +m[2] * 60 + +m[3];
   };
-  const key = code => /^break$/i.test(code) ? 1 : /^lunch$/i.test(code) ? 2 : /rest/i.test(code) ? 3 : /project/i.test(code) ? 4 : 0;
+  const key = code => /^break$/i.test(code) ? 1 : /^lunch$/i.test(code) ? 2 : /rest/i.test(code) ? 3 : /project/i.test(code) ? 4 : /meeting/i.test(code) ? 5 : /training/i.test(code) ? 6 : 0;
   const fmt = s => `${Math.floor(s / 3600)}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}`;
   const by = new Map();
   rows.slice(h + 1).forEach(r => {
     const raw = clean(r[cn]), k = key(clean(r[cc])), s = secs(r[cd]), date = parseLoliDate(r[cdt]);
     if (!raw || !k || s == null || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     const name = raw.replace(/\s*\(\s*\d+\s*\)\s*$/, ''), id = name + '|' + date;
-    if (!by.has(id)) by.set(id, { name, date, v: [0, 0, 0, 0, 0] });
+    if (!by.has(id)) by.set(id, { name, date, v: [0, 0, 0, 0, 0, 0, 0] });
     by.get(id).v[k] += s;
   });
-  const out = [['Agent Name', 'Shift Date', 'Break', 'Lunch', 'Restroom', 'Project']];
-  by.forEach(o => out.push([o.name, o.date, ...[1, 2, 3, 4].map(k => o.v[k] ? fmt(o.v[k]) : '')]));
+  const out = [['Agent Name', 'Shift Date', 'Break', 'Lunch', 'Restroom', 'Project', 'Meeting', 'Training']];
+  by.forEach(o => out.push([o.name, o.date, ...[1, 2, 3, 4, 5, 6].map(k => o.v[k] ? fmt(o.v[k]) : '')]));
   return out;
 }
 function lbprrRows() {
@@ -7024,7 +7024,7 @@ function lbprrRows() {
   if (h < 0) return [];
   const f = (re, not) => rows[h].findIndex(x => re.test(clean(x)) && !(not && not.test(clean(x))));
   const c = { name: f(/agent/i), date: f(/date/i), brk: f(/break/i, /over/i), ob: f(/over.?break/i), lunch: f(/lunch/i, /over/i),
-              ol: f(/over.?lunch/i), rest: f(/rest.?room/i), proj: f(/project/i) };
+              ol: f(/over.?lunch/i), rest: f(/rest.?room/i), proj: f(/project/i), meet: f(/meeting/i), train: f(/training/i) };
   /* Total Logged-in Hours from the LOLI Actual rows (first filled value per agent + date) */
   const hours = new Map();
   const lh = loliRaw.findIndex(r => r.some(x => /^agent name$/i.test(clean(x))));
@@ -7123,7 +7123,7 @@ function buildLbprr() {
   const grouped = new Set(rows.map(x => x.date)).size > 1;
   let html;
   if (!rows.length) {
-    html = `<tr><td colspan="7">${lbprrError ? 'Couldn\u2019t load the LBPRR tab (' + esc(lbprrError) + ') \u2013 check the tab name and sharing' : 'No records found'}</td></tr>`;
+    html = `<tr><td colspan="9">${lbprrError ? 'Couldn\u2019t load the LBPRR tab (' + esc(lbprrError) + ') \u2013 check the tab name and sharing' : 'No records found'}</td></tr>`;
   } else if (!grouped) {
     html = rows.map(x => rowHtml(x, true)).join('');
   } else {
