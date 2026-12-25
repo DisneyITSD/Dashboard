@@ -11134,8 +11134,32 @@ html.xmas-off .xmas-deco *{animation:none!important}
       $('dpPw').onkeydown = e => { if (e.key === 'Enter') go(); };
     });
   }
-  async function decide(x, status) {
-    const send = () => chatApi({ action: 'decide', u: chatUserId(), gid: x.gid, row: x.row, stamp: x.stamp, status }, true);
+  /* Deny asks for a reason (required). Resolves to the text, or null when cancelled */
+  function askReason(details) {
+    return new Promise(done => {
+      const d = document.createElement('dialog');
+      d.style.cssText = 'width:min(440px,92vw)';
+      d.innerHTML = `<h3>Deny this dispute</h3><p style="white-space:pre-wrap;font-size:12px;opacity:.75">${esc(details || '')}</p>
+        <p><label>Reason for denying (the agent will see this)<br><textarea rows="4" maxlength="500" style="width:100%;box-sizing:border-box"></textarea></label></p>
+        <p role="alert"></p><p><button type="button" data-go>Confirm Deny</button> <button type="button" data-no>Cancel</button></p>`;
+      document.body.appendChild(d);
+      const text = d.querySelector('textarea'), end = v => { d.close(); d.remove(); done(v); };
+      d.querySelector('[data-go]').onclick = () => { const v = text.value.trim(); if (v) end(v); else d.querySelector('[role=alert]').textContent = 'Please type a reason.'; };
+      d.querySelector('[data-no]').onclick = () => end(null);
+      d.addEventListener('cancel', e => { e.preventDefault(); end(null); });
+      d.addEventListener('click', e => e.stopPropagation());
+      d.showModal(); text.focus();
+    });
+  }
+  /* keep the on-screen row in step with what was saved */
+  function noteReason(x, status, reason, r) {
+    x.fields = x.fields.filter(f => f[0] !== 'Denial Reason');
+    if (status !== 'Denied') return;
+    if (r && r.reason) x.fields.push(['Denial Reason', r.reason]);
+    else alert('Denied, but the reason was NOT saved. Update the decide_ function in your Apps Script and deploy a new version.');
+  }
+  async function decide(x, status, reason) {
+    const send = () => chatApi({ action: 'decide', u: chatUserId(), gid: x.gid, row: x.row, stamp: x.stamp, status, reason: reason || '' }, true);
     try { if (!chatUserId()) throw Object.assign(new Error('not signed in'), { login: true }); return await send(); }
     catch (e) { if (!e.login && e.message !== 'unknown user') throw e; if (!await signIn()) throw new Error('sign-in cancelled'); return await send(); }
   }
@@ -11171,9 +11195,9 @@ html.xmas-off .xmas-deco *{animation:none!important}
     if (!list.length) return say('No disputes to show.');
     const keys = [...new Set(list.flatMap(x => x.fields.map(f => f[0])))];
     const col = re => keys.find(k => re.test(k.replace(/\s+/g, ' ').trim())) || '';
-    const wanted = mis ? [/^(?!.*submitted).*agent/i, /incident/i, /reason/i] : [/^(?!.*submitted).*agent/i, /shift date/i, /log-?in time/i, /log-?out time/i, /reason/i];
+    const wanted = mis ? [/^(?!.*submitted).*agent/i, /incident/i, /^(?!.*denial).*reason/i] : [/^(?!.*submitted).*agent/i, /shift date/i, /log-?in time/i, /log-?out time/i, /^(?!.*denial).*reason/i];
     const [agentCol, ...rest] = wanted.map(col).filter(Boolean);
-    const cols = [agentCol, 'Date Submitted', ...rest, 'Action', 'Status', 'Decided By', 'Decided At'];
+    const cols = [agentCol, 'Date Submitted', ...rest, 'Action', 'Status', 'Denial Reason', 'Decided By', 'Decided At'];
     const val = (x, c) => c === 'Date Submitted' ? x.stamp : c === 'Type' ? x.type : c === 'Status' ? (x.status || 'Pending') : (x.fields.find(f => f[0] === c) || ['', ''])[1];
     const num = v => /^\d{1,2}:\d\d/.test(v) ? Date.parse('1/1/2000 ' + v) : /^\d{1,2}\/\d{1,2}\/\d{4}/.test(v) ? Date.parse(v) : NaN;
     if (sortBy) list.sort((p, q) => {
@@ -11189,6 +11213,8 @@ html.xmas-off .xmas-deco *{animation:none!important}
         const btn = (s, icon, title, done) => `<button type="button" data-i="${items.indexOf(x)}" data-s="${s}" ${done ? `disabled title="Already ${s.toLowerCase()}" style="filter:grayscale(1);opacity:.35;cursor:default"` : `title="${title}"`}>${icon}</button>`;
         return '<tr style="cursor:pointer">' + cols.map(c => c === 'Action'
           ? `<td style="${cell}${tint};white-space:nowrap">${btn('Approved', '✅', 'Approve', ok)} ${btn('Denied', '❌', 'Deny', no)}</td>`
+          : c === 'Denial Reason'
+          ? `<td style="${cell}${tint};min-width:180px;white-space:pre-wrap">${esc(val(x, c))}</td>`
           : /reason/i.test(c)
           ? `<td class="dp-reason" style="${cell}${tint};cursor:pointer;width:100%;max-width:0;min-width:220px"><div class="dp-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(val(x, c))}</div><div class="dp-more" hidden style="margin-top:8px;opacity:.75">${x.fields.filter(([k]) => /submitted/i.test(k)).map(([k, v]) => esc(k.replace(/[\s:]+$/, '') + ': ' + v)).join('<br>')}</div></td>`
           : `<td style="${cell}${tint};white-space:nowrap">${esc(val(x, c))}</td>`).join('') + '</tr>';
@@ -11205,10 +11231,13 @@ html.xmas-off .xmas-deco *{animation:none!important}
     const b = e.target.closest('button[data-s]');
     if (!b) return;
     const x = items[b.dataset.i], status = b.dataset.s;
-    if (!confirm((x.status ? 'Change ' + x.status + ' to ' + status : status === 'Approved' ? 'Approve' : 'Deny') + ' for this dispute?')) return;
+    let reason = '';
+    if (status === 'Denied') { reason = await askReason(x.status ? 'Currently: ' + x.status : x.type); if (reason == null) return; }
+    else if (!confirm((x.status ? 'Change ' + x.status + ' to ' + status : 'Approve') + ' for this dispute?')) return;
     b.disabled = true;
     try { b.textContent = '⏳';
-      const r = await decide(x, status);
+      const r = await decide(x, status, reason);
+      noteReason(x, status, reason, r);
       x.status = status; setField(x, 'Decided By', r && r.by); setField(x, 'Decided At', r && r.at);
       kept.add(x);      // stays on screen until the filter changes or Refresh
       const wrap = box().firstElementChild, top = wrap ? wrap.scrollTop : 0;
@@ -11246,9 +11275,11 @@ html.xmas-off .xmas-deco *{animation:none!important}
     if (!b) return;
     e.stopPropagation();
     const x = cache[b.dataset.i], status = b.dataset.s;
-    if (!confirm((status === 'Approved' ? 'Approve' : 'Deny') + ' this dispute?\n\n' + b.parentNode.title)) return;
+    let reason = '';
+    if (status === 'Denied') { reason = await askReason(b.parentNode.title); if (reason == null) return; }
+    else if (!confirm('Approve this dispute?\n\n' + b.parentNode.title)) return;
     b.disabled = true;
-    try { b.textContent = '⏳'; await decide(x, status); x.status = status; decorate(); done(status); }
+    try { b.textContent = '⏳'; const r = await decide(x, status, reason); noteReason(x, status, reason, r); x.status = status; decorate(); done(status); }
     catch (err) { alert('Not saved: ' + err.message); decorate(); }
   }, true);
   box().addEventListener('click', e => {
@@ -11315,6 +11346,7 @@ chatOpen = async function () {
       const agent = (x.fields.find(f => /agent/i.test(f[0])) || ['', ''])[1];
       return '<div style="border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px"><b>' + chatEsc(x.type) + '</b>'
         + (d.sup ? '<div>' + chatEsc(agent) + '</div>' : '<div>' + chatEsc(x.status) + '</div>')
+        + (!d.sup && /denied|rejected|declined/i.test(x.status) ? (x.fields.filter(f => f[0] === 'Denial Reason').map(f => '<div style="white-space:pre-wrap"><b>Reason:</b> ' + chatEsc(f[1]) + '</div>').join('')) : '')
         + '<small>Submitted ' + chatEsc(x.stamp) + '</small></div>';
     }).join('') || '<div class="chat-empty">' + (d.sup ? 'All caught up. No disputes are waiting.' : 'No decisions yet.') + '</div>')
       + (d.sup && $('disputesTab') ? '<button type="button" id="noticeGo">Open disputes</button>' : '')
