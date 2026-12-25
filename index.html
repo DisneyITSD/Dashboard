@@ -284,6 +284,7 @@ html[data-theme=dark] .cal-hol-us{background:#14264d;color:#bfdbfe}
 .cal-status{font-weight:700}
 .cal-note{font-size:11px;opacity:.85}
 .cal-note.cal-act{opacity:1;font-weight:600}
+.cal-note.cal-denied{margin:3px 0;padding:4px 6px;border-radius:6px;background:#fee2e2;color:#991b1b;font-weight:500;white-space:normal;overflow-wrap:anywhere}
 .cal-note.cal-orig{font-weight:400;opacity:.85;padding-left:16px}
 .cal-sess{margin-top:3px;font-size:10.5px}
 .cal-sess summary{cursor:pointer;font-weight:600}
@@ -5496,7 +5497,7 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
       <div class="cal-status">${c.shiftChg ? '🔁 ' : ''}${time}</div>
       ${a.kind === 'off' ? '' : `<div class="cal-status cal-short" style="font-size:11px">${d.icon} ${esc(d.text)}</div>`}
       ${d.missed ? `<div class="cal-note cal-short">${esc(missedText(d))}</div>` : ''}
-      ${calActualHtml(a, c, ph, r)}${loliSessHtml(r, c, ph)}${otOffHtml(r, c, ph, otMap.get(normName(r.Name) + '|' + (c.estDate || c.date)))}
+      ${calActualHtml(a, c, ph, r)}${c.filler ? '' : deniedHtml(r.Name, c.estDate || c.date)}${loliSessHtml(r, c, ph)}${otOffHtml(r, c, ph, otMap.get(normName(r.Name) + '|' + (c.estDate || c.date)))}
       ${d.loggedHrs != null ? `<div class="cal-note${d.gapMin ? ' cal-short' : ''}">⏱ ${fmtHrs(d.loggedHrs)} hrs logged${d.gapMin ? ` · ${fmtHrs(d.gapMin / 60)} logged out` : ''}</div>` : ''}${a.shortDisputed ? `<div class="cal-note">✅ Lost hours dispute approved${a.shortForgivenMin ? ` · ${a.shortForgivenMin} min forgiven` : ''}</div>` : ''}${a.shortKept ? `<div class="cal-note">✅ Lost hours dispute approved, but the log-outs left still count as ${a.gapMin} min (seconds round up)</div>` : ''}${a.shortNoMatch ? '<div class="cal-note">⚠ Lost hours dispute approved, but its times do not match this day’s log-outs, so nothing was forgiven</div>' : ''}${a.otCovered ? `<div class="cal-note">➕ Extra time after the shift covered ${a.otCovered} min</div>` : ''}${halfNoteHtml(a)}
       ${c.filler ? '' : utCalHtml(utMap, r.Name, c.estDate || c.date)}${otCalHtml(otMap, r.Name, c.estDate || c.date, ph)}${txCalHtml(r.Name, c.estDate || c.date, ph)}${shCalHtml(r.Name, c.estDate || c.date)}
       ${c.shiftChg ? `<div class="cal-note">Was ${isOff(c.base) ? 'OFF' : convertShiftRange(c.base)}</div>` : ''}
@@ -7499,13 +7500,26 @@ function buildLoliIndex(rows) {
 }
 /* Dispute form responses: Timestamp | Supervisor | Submitted by | Agent Name | Shift Date (EST) | Disputed Log-in Time (EST) | Disputed Log-out Time (EST) | Reason.
    Columns are found by their header words. The latest submission per agent + date wins, field by field. */
+let deniedIdx = new Map();   // normalized agent + '|' + EST shift date -> { login, logout }: the denial of the latest submission for that field
+function deniedHtml(name, date) {
+  const d = deniedIdx.get(normName(name) + '|' + date);
+  if (!d) return '';
+  const groups = new Map();      // one note when log-in and log-out were denied with the same reason
+  [['log-in', d.login], ['log-out', d.logout]].forEach(([what, x]) => {
+    if (!x) return;
+    const k = x.reason + '|' + x.by, g = groups.get(k) || { ...x, what: [] };
+    g.what.push(what); groups.set(k, g);
+  });
+  return [...groups.values()].map(g => `<div class="cal-note cal-denied"><b>❌ ${g.what.join(' / ')} dispute denied</b>${g.reason ? `<br>Reason: ${esc(g.reason)}` : ''}${g.by ? `<br>By: ${esc(g.by)}` : ''}</div>`).join('');
+}
 function buildDisputeIndex(rows) {
   const m = new Map();
+  deniedIdx = new Map();
   const h = rows.findIndex(r => r.some(x => /agent/i.test(clean(x))) && r.some(x => /log.?in/i.test(clean(x)) || /log.?out/i.test(clean(x))));
   if (h < 0) { disputeInfo.rows = 0; return m; }
   const f = (re, not) => rows[h].findIndex(x => re.test(clean(x)) && !(not && not.test(clean(x))));
   const BY = /submitted|submitter|filed/i;       // the "Submitted by" question must not be mistaken for the Agent Name / Supervisor columns
-  const c = { name: f(/agent/i, BY), date: f(/date/i), login: f(/log.?in/i), logout: f(/log.?out/i), reason: f(/reason/i), status: f(/status|approv/i), by: f(BY) };
+  const c = { name: f(/agent/i, BY), date: f(/date/i), login: f(/log.?in/i), logout: f(/log.?out/i), reason: f(/reason/i, /denial/i), denial: f(/denial/i), decider: f(/decided by/i), status: f(/status|approv/i), by: f(BY) };
   /* Renaming a question in the form can leave the old column in the response sheet and start a new one: read every log-in / log-out column, the first one with a time wins */
   const allCols = re => rows[h].map((x, i) => re.test(clean(x)) ? i : -1).filter(i => i >= 0), loginCols = allCols(/log.?in/i), logoutCols = allCols(/log.?out/i);
   const pickTime = (r, cols) => { for (const i of cols) { const v = parseLoliClock(r[i]); if (v != null) return v; } return null; };
@@ -7519,6 +7533,11 @@ function buildDisputeIndex(rows) {
     const logout = pickTime(r, logoutCols);
     if (login == null && logout == null) return;
     if (DISPUTE_NEEDS_APPROVAL) {                                     // only rows the manager marked Approved count
+      const k = normName(name) + '|' + date, d = deniedIdx.get(k) || {};      // a later row for the same field replaces an earlier denial
+      const no = /^(DENIED|REJECTED|DECLINED)$/.test(c.status >= 0 ? up(r[c.status]) : '') ? { reason: c.denial >= 0 ? clean(r[c.denial]) : '', by: c.decider >= 0 ? clean(r[c.decider]) : '' } : null;
+      if (login != null) d.login = no;
+      if (logout != null) d.logout = no;
+      if (d.login || d.logout) deniedIdx.set(k, d); else deniedIdx.delete(k);
       const st = c.status >= 0 ? up(r[c.status]) : '';
       if (st !== 'APPROVED') { if (st === 'REJECTED' || st === 'DENIED') disputeInfo.rejected++; else disputeInfo.pending++; return; }
     }
