@@ -1544,6 +1544,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
       <div class="sm-label" role="presentation">Disputes</div>
       <a class="tab-btn" href="#disputeFormTab" data-tab="disputeFormTab" data-title="Log-in / Log-out dispute form" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Log-in / log-out dispute</span></a>
       <div class="sm-label" role="presentation">Dashboard</div>
+      <a class="tab-btn" href="#toolFormTab" data-tab="toolFormTab" data-title="Tool issue report" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.9-.6-.6-2.9z"/></svg><span>Tool issue report</span></a>
       <a class="tab-btn" href="#announcementFormTab" data-tab="announcementFormTab" data-title="Announcement form" role="menuitem"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>Announcement</span></a>
     </div>
     <button type="button" class="submit-btn" id="submitBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="submitMenu"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg><span>Submit a form</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
@@ -1630,6 +1631,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     </div>
     <div class="panel"><h3>📋 Leave</h3><div id="ptoList"></div></div>
     <div class="panel"><h3>🚫 Absenteeism</h3><div id="calledOffList"></div></div>
+    <div class="panel" id="toolPanel"><h3>🛠️ Tool Issues</h3><ul id="toolList"></ul></div>
     <div class="panel" id="otPanel" style="display:none">
       <h3>⏱ Overtime</h3>
       <ul id="otList"></ul>
@@ -2002,7 +2004,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
 <details class="faq-q"><summary>Why is some data missing?</summary><div class="faq-a">Either the data was submitted incorrectly, or the raw data has not been updated. Please check with Manilyn to check the raw file.</div></details>
 </div></details>
 <details class="faq-q"><summary><span class="faq-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>Announcements</summary><div class="faq-a"><p><b>What it shows:</b> Announcements, reminders and information posts.</p><p><b>How it works:</b> Filter by priority or site, include expired posts, search, or add one with + New Announcement.</p></div></details>
-<details class="faq-q"><summary><span class="faq-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>Missing Agent Checker</summary><div class="faq-a"><p><b>What it shows:</b> Found Working, Missing and Unexpected agents.</p><p><b>How it works:</b> Turn on Live Mode, paste the Agent Name column from CXone, then click Check Missing Agents. Missing means on the Dashboard Working list but not in your paste. Unexpected is the opposite.</p></div></details>
+<details class="faq-q"><summary><span class="faq-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>Missing Agent Checker</summary><div class="faq-a"><p><b>What it shows:</b> Found Working, Missing and Unexpected agents.</p><p><b>How it works:</b> Turn on Live Mode, paste the Agent Name column from CXone, then click Check Missing Agents. Missing means on the Dashboard Working list but not in your paste. Unexpected means in your paste but not on a scheduled shift right now (breaks and lunch count as on shift). 🛠️ Tool issue marks an agent with an open tool issue.</p></div></details>
   </div>
   <div class="panel faq-sec"><h3>Schedules &amp; Coverage</h3><p class="faq-a">Who is scheduled, when, and whether there are enough people.</p>
 <details class="faq-q"><summary><span class="faq-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M11 14h1v5"/></svg></span>Daily view</summary><div class="faq-a"><p><b>What it shows:</b> Shift, breaks, lunch and supervisor for each agent on a chosen date, in EST or PH time.</p><p><b>How it works:</b> Filter by supervisor or site, search an agent, or click a column title to sort.</p></div></details>
@@ -2023,7 +2025,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
   <div class="panel faq-sec"><h3>Attendance</h3><p class="faq-a">Leave, absences, time away and attendance results.</p>
 <details class="faq-q"><summary><span class="faq-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg></span>Leaves</summary><div class="faq-a"><p><b>What can I see here?</b><br>View leave records, including the agent, leave date, scheduled shift, and supervisor.</p><p><b>How do I use it?</b><br>Select a specific date or choose All Dates to view all leave records.</p></div></details>
 <details class="faq-q"><summary><span class="faq-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/></svg></span>Absenteeism</summary><div class="faq-a"><p><b>What can I see here?</b><br>View attendance issues such as Called Off, NCNS, Late or Running Late, and Early Out or Left Early.</p><p><b>How do I use it?</b><br>Select a specific date or choose All Dates to see all records.</p></div></details>
-<details class="faq-q"><summary><span class="faq-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v3M10 2v3M14 2v3"/></svg></span>Unavailable Time</summary><div class="faq-a"><p><b>What can I see here?</b><br>View time spent on breaks, lunch, overbreaks, over lunch, restroom, and project work, along with total logged-in hours.</p></div></details>
+<details class="faq-q"><summary><span class="faq-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v3M10 2v3M14 2v3"/></svg></span>Unavailable Time</summary><div class="faq-a"><p><b>What can I see here?</b><br>View time spent on breaks, lunch, overbreaks, over lunch, restroom, and project work, along with total logged-in hours. Restroom time is deducted from your 45-minute daily break allowance, so only the time past it is shown.</p></div></details>
 <details class="faq-q"><summary><span class="faq-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg></span>Attendance Tracker</summary><div class="faq-a"><p><b>What can I see here?</b><br>View Attendance % by agent for a selected week or month.</p><p><b>How does it work?</b><br>Attendance is based on Hours Worked vs. Hours Expected. Hover over a day for more details. You can also download the data as a CSV file.</p></div></details>
 <details class="faq-q"><summary><span class="faq-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9.5 14.5l5 5M14.5 14.5l-5 5"/></svg></span>Attendance Trend</summary><div class="faq-a"><p><b>What can I see here?</b><br>Track attendance trends such as Called Off, NCNS, Running Late, and Left Early over time.</p><p><b>How do I use it?</b><br>Choose to view the data by day, week, month, or a custom date range.</p></div></details>
   </div>
@@ -2086,7 +2088,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     <div class="summary-box">📋 Records: <span id="lbprrCount">0</span></div>
   </div>
   <div class="ut-legend">
-    <span><i style="background:#fecaca"></i>Break 0:46:00 or more · Lunch 1:01:00 or more</span>
+    <span><i style="background:#fecaca"></i>Break 0:46:00 or more · Lunch 1:01:00 or more · Restroom past the 45-minute break allowance</span>
     <span><i style="background:#fef08a"></i>Total Logged-in Hours below 11:00:00</span>
     
   </div>
@@ -2308,6 +2310,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
   <div class="daily-summary">
     <div class="summary-box">👤 Agents: <span id="mcsCount">0</span></div>
   </div>
+  <div class="ss-tools"><div class="msel" id="mcsTableColWrap"><button type="button" class="ss-fchip" id="mcsTableColBtn" aria-haspopup="true">⚙ Columns ▾</button><div class="msel-panel tbl-cols" id="mcsTableColPanel" hidden></div></div></div>
   <div class="panel">
     <div class="schedule-container">
       <table id="mcsTable"><thead></thead><tbody></tbody></table>
@@ -2318,7 +2321,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
 <!-- ============ MISSING AGENT CHECKER ============ -->
 <section class="tab-panel" id="missingTab" hidden>
   <a class="back-pill" href="#lookupTab" data-tab="lookupTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>Back to Dashboard</a>
-  <div class="view-hint">🔎 Compare the agents on the CXone dashboard with your Dashboard Working list.<br>Agents on the Working list but not in your pasted list are Missing; agents in your pasted list but not on the Working list are Unexpected.</div>
+  <div class="view-hint">🔎 Compare the agents on the CXone dashboard with your Dashboard Working list.<br>Agents on the Working list but not in your pasted list are Missing; agents in your pasted list who are not on a scheduled shift are Unexpected.</div>
   <div class="note red">
     ⚠️ <strong>Live Mode is required.</strong>
     The Missing Agent Checker compares your pasted list against the current Dashboard Working list.
@@ -2413,6 +2416,21 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     </p>
   </div>
   <div class="panel" id="disputeFormBox"></div>
+</section>
+
+<dialog id="resolveDlg" aria-labelledby="resolveTitle" style="width:min(340px,92vw);padding:18px;border:1px solid var(--line,#d1d5db);border-radius:12px;background:var(--surface,#fff);color:var(--ink,#111827)">
+  <form method="dialog">
+    <p id="resolveTitle" style="margin:0 0 12px;font-weight:600">Mark the tool issue for <span id="resolveWho"></span> as resolved?</p>
+    <label for="resolveName">Your name (optional)</label>
+    <input id="resolveName" type="text" maxlength="60" autocomplete="name" style="display:block;width:100%;box-sizing:border-box;margin:4px 0 14px;padding:8px;border:1px solid var(--line,#d1d5db);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit">
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+      <button value="ok">Mark resolved</button>
+    </div>
+  </form>
+</dialog>
+<section class="tab-panel" id="toolFormTab" hidden>
+  <div class="panel"><iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfmyNv8g0XSsP-sAs-sm3pfgpvnaiRediLaUWcLUn9wLcKZBw/viewform?embedded=true" width="100%" height="1200"></iframe></div>
 </section>
 
 <section class="tab-panel" id="announcementFormTab" hidden>
@@ -2588,6 +2606,8 @@ let loliIdx = new Map();     // normalized agent name -> [{date, login, logout}]
 let dailyMap = new Map();
 let rosterHist = new Map();   // normalized agent name -> [{ from, to, sup }] from the "Roster By Date" tab
 let currentWorkingAgents = [];
+let onShiftAgents = new Set(), awayAgents = new Map();      // for the checker's Unexpected list (all supervisors)
+let currentToolAgents = new Set();      // agents with an open tool issue
 let realtimeMode = false, realtimeTimer = null;
 let activeTab = 'lookupTab';
 let metricHeads = [], metricWeights = [], metricRows = [];
@@ -2808,7 +2828,7 @@ function sortBy(view, col) {
    TABS
    ===================================================================== */
 /* Every form page opens as a pop-up over the page you are on (not as its own page) */
-const FORM_POPUP_TABS = new Set(['attendanceFormTab', 'attendanceTimeFormTab', 'ptoFormTab', 'disputeFormTab', 'announcementFormTab']);
+const FORM_POPUP_TABS = new Set(['attendanceFormTab', 'attendanceTimeFormTab', 'ptoFormTab', 'disputeFormTab', 'announcementFormTab', 'toolFormTab']);
 function showTab(id) {
   if (FORM_POPUP_TABS.has(id)) {
     if (!document.querySelector('.tab-panel:not([hidden])')) showTab('lookupTab');      // opened straight from a link: show a page behind the pop-up
@@ -2926,10 +2946,20 @@ async function loadAttendance() {
     loliIdx = buildLoliIndex(loliRows);
     loliRaw = loliRows;
     lbprrError = '';
-    lbprrRaw = convertRawUnavail(await fetchCSV(LBPRR_URL, { raw: true }).catch(e => { lbprrError = e.message; return []; }));
-    otRaw = await fetchCSV(OT_URL, { raw: true }).catch(e => { otError = e.message; return []; });
-    txRaw = await fetchCSV(TX_URL, { raw: true }).catch(() => []);
-    shRaw = await fetchCSV(SH_URL, { raw: true }).catch(() => []);
+    toolError = '';
+    // these tabs load at the same time instead of one after another
+    const [lbprrRows, otRows, txRows, toolRows, shRows] = await Promise.all([
+      fetchCSV(LBPRR_URL, { raw: true }).catch(e => { lbprrError = e.message; return []; }),
+      fetchCSV(OT_URL, { raw: true }).catch(e => { otError = e.message; return []; }),
+      fetchCSV(TX_URL, { raw: true }).catch(() => []),
+      fetchCSV(sheetUrl(TOOL_GID), { raw: true }).catch(e => { toolError = e.message; return []; }),
+      fetchCSV(SH_URL, { raw: true }).catch(() => [])
+    ]);
+    lbprrRaw = convertRawUnavail(lbprrRows);
+    otRaw = otRows;
+    txRaw = txRows;
+    toolRaw = toolRows;
+    shRaw = shRows;
     loadErrors.loli = loliInfo.error ? `Couldn't load the "LOLI Actual" tab (${loliInfo.error}) - check the tab name and sharing`
                     : !loliInfo.rows ? 'The "LOLI Actual" tab was read but no log-in rows were found (' + loliInfo.sample + ') - the tab name may not be matching; set LOLI_GID in the code' : '';
     loadErrors.attendance = '';
@@ -4118,6 +4148,63 @@ function buildVlLogins() {
     ? rows.map(x => `<tr><td>${esc(fmtDate(parseYMD(x.date)))}</td><td style="text-align:left">${esc(x.name)}</td><td>${esc(x.sup)}</td><td>${esc(x.leave)}</td><td>${esc(x.shift)}</td><td>${esc(x.login || '—')}</td><td>${esc(x.logout || '—')}</td><td>${x.as}</td></tr>`).join('')
     : '<tr><td colspan="8" style="text-align:left">No log-ins on plotted leave in this month</td></tr>';
 }
+/* ===== TOOL ISSUES: "Tools issue" tab (Google Form responses). Open issues show on the Dashboard; agents stay in the Working count ===== */
+const TOOL_GID = '945075334';
+const TOOL_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwFM_xxDPBgcbI6I9Nhe3R64GOATeHlc9DRPPKop9zjinbFvKuK5VU9N3CWX4HLduHUZg/exec';      // paste the Apps Script web app URL here to switch on the Resolved button
+let toolRaw = [], toolError = '';
+const toolDone = new Set();      // resolved from this screen, until the sheet copy catches up
+function toolRows() {
+  const head = (toolRaw[0] || []).map(h => String(h).trim().toLowerCase()), col = re => head.findIndex(h => re.test(h));
+  const c = { ts: col(/timestamp/), agent: col(/agent/), why: col(/reason|tool/), start: col(/start.*time|issue start$/), day: col(/start date/), by: col(/submitted/), done: col(/resolved(?!\s*by)/), doneBy: col(/resolved\s*by/) };
+  if (c.agent < 0) return [];
+  const get = (x, i) => i < 0 ? '' : String(x[i] ?? '').trim();
+  const dayMs = t => { const m = t.match(/(\d+)\/(\d+)\/(\d{4})/); return m ? Date.UTC(+m[3], +m[1] - 1, +m[2]) : null; };
+  const clock = t => { const m = t.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP]M)?/i); if (!m) return null; let h = +m[1]; if (m[3]) h = h % 12 + (/p/i.test(m[3]) ? 12 : 0); return h * 60 + +m[2]; };
+  return toolRaw.slice(1).map(x => {
+    const ts = get(x, c.ts), name = get(x, c.agent), done = get(x, c.done);
+    const tsAt = dayMs(ts) == null ? null : dayMs(ts) + (clock(ts) || 0) * 60000;
+    const t = clock(get(x, c.start)), d = dayMs(get(x, c.day)) ?? dayMs(ts);
+    let start = d == null ? null : d + (t ?? clock(ts) ?? 0) * 60000;
+    /* no start date on the form: a start time later than the submission belongs to the day before */
+    if (start != null && c.day < 0 && tsAt != null && start > tsAt + 3600000) start -= 86400000;
+    const end = dayMs(done) == null ? null : dayMs(done) + (clock(done) || 0) * 60000;
+    return { ts, name, why: get(x, c.why), by: get(x, c.by), start, done, end, doneBy: get(x, c.doneBy) };
+  }).filter(x => x.name && x.start != null);
+}
+/* Issues open at the date and time on screen (EST) */
+function toolOpenAt(date, mins) {
+  const [y, m, d] = date.split('-').map(Number), at = Date.UTC(y, m - 1, d) + mins * 60000;
+  return toolRows().filter(x => !toolDone.has(x.ts + '|' + x.name) && x.start <= at + 1800000 && (!x.done || (x.end != null && at < x.end)));
+}
+function renderToolIssues(list, date, mins) {
+  const panel = $('toolPanel'); if (!panel) return;
+  const [y, m, d] = date.split('-').map(Number), at = Date.UTC(y, m - 1, d) + mins * 60000;
+  const age = ms => { const n = Math.max(0, Math.round(ms / 60000)); return n < 60 ? `${n} min` : `${Math.floor(n / 60)}h ${n % 60}m`; };
+  $('toolList').innerHTML = toolError ? emptyItem('#b45309', '⚠️ Could not read the Tools issue tab')
+    : !list.length ? emptyItem('#b45309', '🛠️ No tool issues')
+    : list.sort((a, b) => a.start - b.start).map(x => `<li class="ti-open"><strong>${esc(x.name)}</strong><br><small>${esc(x.why)}</small><br><small>Since ${fmtAMPM(toHHMM(new Date(x.start).getUTCHours() * 60 + new Date(x.start).getUTCMinutes()))} EST · ${age(at - x.start)}${x.by ? ' · by ' + esc(x.by) : ''}${x.doneBy ? ' · resolved by ' + esc(x.doneBy) : ''}</small>${x.done ? '' : `<br><button type="button" data-ts="${esc(x.ts)}" data-agent="${esc(x.name)}" onclick="resolveToolIssue(this)">✔ Resolved</button>`}</li>`).join('');
+}
+/* Confirm box with an optional name. Resolves to the name ('' if left blank), or null if cancelled */
+function askResolver(agent) {
+  const dlg = $('resolveDlg'), name = $('resolveName');
+  $('resolveWho').textContent = agent;
+  name.value = ''; dlg.returnValue = '';
+  dlg.showModal();
+  return new Promise(done => dlg.addEventListener('close', () => done(dlg.returnValue === 'ok' ? name.value.trim() : null), { once: true }));
+}
+async function resolveToolIssue(btn) {
+  if (!TOOL_SCRIPT_URL) return alert('The Resolved button is not connected yet. Deploy the Apps Script and paste its URL into TOOL_SCRIPT_URL.');
+  const { ts, agent } = btn.dataset;
+  const resolvedBy = await askResolver(agent);
+  if (resolvedBy === null) return;      // cancelled
+  btn.disabled = true;
+  try {
+    const res = await (await fetch(TOOL_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ timestamp: ts, agent, resolvedBy }) })).json();
+    if (!res.ok) throw new Error(res.error);
+    toolDone.add(ts + '|' + agent);
+    runLookup();
+  } catch (e) { btn.disabled = false; alert('Could not mark it resolved: ' + e.message); }
+}
 const TAB_RENDERERS = {
   chatTab: () => chatOpen(),
   lbprrTab: buildLbprr,
@@ -4536,6 +4623,7 @@ function runLookupRaw() {
 
   const w = [], b = [], l = [], pto = [], calledOff = [], upBreaks = [], upLunches = [];
   let dupListed = 0;
+  onShiftAgents = new Set();
 
   estData.forEach(r0 => {
     const r = rowFor(r0, date);
@@ -4578,6 +4666,7 @@ function runLookupRaw() {
 
     const st = getStatus(r, date, time);
     if (!st) return;
+    onShiftAgents.add(normName(r.Name));      // on shift, including break / lunch
     if (supFilter !== ALL && r.Supervisor !== supFilter) return;
 
     breakList(r).forEach(k => {
@@ -4599,6 +4688,7 @@ function runLookupRaw() {
   let otN = 0;
   otActiveNow(date, mins).forEach(o => {
     const k = normName(o.name), r0 = estData.find(x => normName(x.Name) === k), sup = r0 ? (r0.Supervisor || '') : '';
+    if (!pto.some(x => normName(x.name) === k) && !calledOff.some(x => normName(x.name) === k)) onShiftAgents.add(k);
     if (supFilter !== ALL && sup !== supFilter) return;
     const ex = w.find(x => normName(x.name) === k);
     if (ex) { if (!ex.ot) { ex.ot = true; otN++; } return; }
@@ -4613,6 +4703,11 @@ function runLookupRaw() {
     }
   });
 
+  /* Open tool issues: these agents stay on their lists; the Missing Agent Checker tags them */
+  const toolList = toolOpenAt(date, mins).filter(x => { const r0 = estData.find(y => normName(y.Name) === normName(x.name)); return r0 && (supFilter === ALL || r0.Supervisor === supFilter); });
+  currentToolAgents = new Set(toolList.map(x => normName(x.name)));
+  renderToolIssues(toolList, date, mins);
+
   const total = w.length + pto.length + calledOff.length - dupListed;
   const pct = n => (total ? ((n / total) * 100).toFixed(1) : 0) + '% of team';
   [['workingCount', 'staffingPercent', w.length], ['breakCount', 'breakPercent', b.length],
@@ -4624,6 +4719,7 @@ function runLookupRaw() {
   const order = { working: 1, break: 2, lunch: 3 };
   w.sort((x, y) => order[x.type] - order[y.type] || x.name.localeCompare(y.name));
   currentWorkingAgents = w.map(x => up(x.name));
+  awayAgents = new Map([...calledOff.filter(x => x.onNow).map(x => [normName(x.name), 'Absent']), ...pto.filter(x => x.onNow).map(x => [normName(x.name), 'On leave'])]);
 
   $('workingList').innerHTML = bySup(w, x => `<li class="${x.type}">${esc(x.name)}${x.tx ? ` <span class="tx-badge" title="Temporarily transferred from ${esc(x.tx)}">🔁 ${esc(x.tx)}</span>` : ''}${x.ot ? ' <span class="ot-badge" title="On overtime">OT</span>' : ''}</li>`);
   $('breakList').innerHTML = b.length ? b.map(x => nameTimeItem('break', x)).join('') : emptyItem('#ff9800', '☕ No ongoing breaks');
@@ -6976,12 +7072,14 @@ function checkMissingAgents() {
   const workingKeys = new Set(currentWorkingAgents.map(normName));
   const found = currentWorkingAgents.filter(a => pastedKeys.has(normName(a)));
   const missing = currentWorkingAgents.filter(a => !pastedKeys.has(normName(a)));
-  const unexpected = pasted.filter(a => !workingKeys.has(normName(a)));
+  const unexpected = pasted.filter(a => !workingKeys.has(normName(a)) && !onShiftAgents.has(normName(a)));
+  const known = new Set(estData.map(r => normName(r.Name)));
+  const why = a => awayAgents.get(normName(a)) || (known.has(normName(a)) ? 'Not on shift' : 'Not found in schedule');
 
-  const list = (arr, style = '') => arr.map(x => `<li ${style}>${esc(toProperCase(x))}</li>`).join('');
+  const list = (arr, style = '') => arr.map(x => `<li ${style}>${esc(toProperCase(x))}${currentToolAgents.has(normName(x)) ? ' <span title="Has an open tool issue">🛠️ Tool issue</span>' : ''}</li>`).join('');
   $('foundAgents').innerHTML = list(found, 'class="working"');
   $('missingAgents').innerHTML = list(missing, 'style="color:red;font-weight:bold"');
-  $('unexpectedAgents').innerHTML = list(unexpected, 'style="color:#ff9800;font-weight:bold"');
+  $('unexpectedAgents').innerHTML = unexpected.map(a => `<li style="color:#ff9800;font-weight:bold">${esc(toProperCase(a))} <small>(${why(a)})</small></li>`).join('');
 }
 
 /* =====================================================================
@@ -7120,6 +7218,7 @@ const utShow = (k, v) => (k === 'ob' || k === 'ol') && utSecs(v) === 0 ? '' : v;
 function utClass(k, v) {
   const s = utSecs(v); if (s == null) return '';
   if (k === 'brk' && s >= UT_BREAK_RED) return 'ut-red';
+  if (k === 'rest' && s > 0) return 'ut-red';
   if (k === 'lunch' && s >= UT_LUNCH_RED) return 'ut-red';
   if (k === 'hours' && s < UT_HOURS_MIN) return 'ut-yel';
   return '';
@@ -7181,6 +7280,9 @@ function lbprrRows() {
     if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     const o = { name, date, sup: supAt(name, date, supMap.get(normName(name)) || ''), hours: hours.get(normName(name) + '|' + date) || '' };
     LBPRR_COLS.forEach(([k]) => o[k] = c[k] >= 0 ? clean(r[c[k]]) : '');
+    /* Restroom is deducted from the 45-minute daily break allowance: only the part past it is shown (blank when it all fits) */
+    const rr = utSecs(o.rest) || 0, x = Math.min(rr, Math.max(0, (utSecs(o.brk) || 0) + rr - 45 * 60));
+    o.rest = x ? utFmt(x) : '';
     if (curTeam !== 'All' && (teamIdx.get(normName(name)) || 'Phone') !== curTeam) return;      // follows the Phone / Chat switch (team from the roster, else Phone)
     out.push(o);
   });
@@ -9383,7 +9485,7 @@ function ssApplyCols() {
 
 /* ===== Show / hide columns on the Quality Assurance, Metric Scorecard and Stack Ranking tables (Summary tab) =====
    Columns are remembered per table in this browser, by column title; the first (agent) column always stays. */
-const SS_TBL_KEY = 'ditsc_ss_tblcols', SS_TBL_IDS = ['ssQaTable', 'ssMcsTable', 'ssMetricTable'];
+const SS_TBL_KEY = 'ditsc_ss_tblcols', SS_TBL_IDS = ['ssQaTable', 'ssMcsTable', 'ssMetricTable', 'mcsTable'];
 let ssTblHidden = {};
 try { ssTblHidden = JSON.parse(localStorage.getItem(SS_TBL_KEY) || '{}') || {}; } catch (e) { ssTblHidden = {}; }
 const ssThLabel = th => { const c = th.cloneNode(true); c.querySelectorAll('small').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
@@ -10560,6 +10662,11 @@ function qsCopy() {
   addEventListener('resize', () => panels.forEach(fit));
 })();
 </script>
+<style id="toolIssueCss">
+/* Tool Issues: colour indicator on each open issue */
+#toolList li.ti-open{background:#fff4e5;border:1px solid #fcd9a5;border-left:5px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+html[data-theme=dark] #toolList li.ti-open{background:#3a2a12;border-color:#7c5a1e;border-left-color:#f59e0b}
+</style>
 <style id="pipCss">
 .pip-pill{display:inline-block;min-width:44px;padding:2px 9px;border-radius:999px;font-weight:700;font-size:12.5px;text-align:center;white-space:nowrap}
 .pip-fail{background:#fee2e2;color:#991b1b}
