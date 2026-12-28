@@ -11299,7 +11299,7 @@ html.ny-off #nyDeco{opacity:.5;filter:grayscale(1);animation:none}
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 3000);
   }
-  const done = status => toast(`Successfully ${status.toUpperCase()}!`, status === 'Approved' ? '#15803d' : '#b91c1c');
+  const done = status => { toast(`Successfully ${status.toUpperCase()}!`, status === 'Approved' ? '#15803d' : '#b91c1c'); setTimeout(() => chatPollBadge(), 1500); };   // refresh the pending counts
   const setField = (x, name, v) => { if (!v) return; const f = x.fields.find(f => f[0] === name); if (f) f[1] = v; else x.fields.push([name, v]); };
   function signInButton(after) {
     const b = document.createElement('button');
@@ -11455,7 +11455,30 @@ async function noticeLoad() {
   // supervisors: waiting for a decision; agents: decided
   return { me, sup, items: all.filter(x => sup === (!x.status || /pending/i.test(x.status))) };
 }
+/* Pending-dispute counts in the left menu (supervisors): one beside Attendance, one beside Misroutes,
+   and their total on the Disputes heading while that group is folded. */
+function navCounts(items) {
+  const set = (host, n) => {
+    if (!host) return;
+    let b = host.querySelector('.nav-count');
+    if (!b) { b = document.createElement('b'); b.className = 'nav-count'; host.insertBefore(b, host.querySelector('.chev')); }
+    b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n; b.title = n + ' pending';
+  };
+  const mis = items.filter(x => /misroute/i.test(x.type)).length;
+  set(document.querySelector('.side [data-tab="disputesTab"]'), items.length - mis);
+  set(document.querySelector('.side [data-tab="misDisputesTab"]'), mis);
+  set(document.querySelector('.side .nav-group[data-group="Disputes"] .nav-label'), items.length);
+}
+(() => {
+  const css = document.createElement('style');
+  css.textContent = '.side .nav-count{margin-left:auto;min-width:20px;padding:2px 6px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;line-height:16px;text-align:center;letter-spacing:0}'
+    + '.side .nav-count[hidden],.side .nav-group.open .nav-label .nav-count{display:none}.side .nav-label .nav-count{margin-right:6px}';
+  document.head.appendChild(css);
+  const signOut = chatSignOut;
+  chatSignOut = function () { navCounts([]); return signOut.apply(this, arguments); };
+})();
 function noticeBadge(d) {
+  navCounts(d.sup ? d.items : []);
   const seen = noticeSeen();
   chatBadge(d.sup ? d.items.length : d.items.filter(x => !seen.includes(noticeKey(x))).length);
 }
