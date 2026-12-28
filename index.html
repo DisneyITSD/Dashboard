@@ -1502,6 +1502,7 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
         <a class="tab-btn" href="#calledOffTab" data-tab="calledOffTab"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/></svg><span>Absenteeism</span></a>
         <a class="tab-btn" href="#lbprrTab" data-tab="lbprrTab" data-title="Unavailable Time"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v3M10 2v3M14 2v3"/></svg><span>Unavailable Time</span></a>
         <a class="tab-btn" href="#trackerTab" data-tab="trackerTab"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><span>Attendance tracker</span></a>
+        <a class="tab-btn" href="#vlLoginTab" data-tab="vlLoginTab" data-title="Logged in on leave"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><span>Logged in on leave</span></a>
         <a class="tab-btn" href="#leaveTrendTab" data-tab="leaveTrendTab" data-title="Attendance Trend"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9.5 14.5l5 5M14.5 14.5l-5 5"/></svg><span>Attendance trend</span></a>
       </div></div>
     </div>
@@ -1847,6 +1848,18 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
 </section>
 
 <!-- ============ CALLED OFF & VACATION LEAVE TREND ============ -->
+<section class="tab-panel" id="vlLoginTab" hidden>
+  <div class="view-hint">🌴 Agents who have a plotted leave but still logged in. Dates and times are in EST.</div>
+  <div class="controls">
+    <label>Month <input type="month" id="vllMonth" onchange="buildVlLogins()"></label>
+    <b id="vllCount"></b>
+  </div>
+  <div class="schedule-container"><table>
+    <thead><tr><th>Date</th><th>Agent</th><th>Supervisor</th><th>Leave</th><th>Shift (EST)</th><th>Log-in</th><th>Log-out</th><th>Scored as</th></tr></thead>
+    <tbody id="vllBody"></tbody>
+  </table></div>
+</section>
+
 <section class="tab-panel" id="leaveTrendTab" hidden>
   <div class="view-hint">📉 Called Off, Vacation Leave, Running Late and Left Early, counted as agent-days on scheduled working days. Running Late / Left Early follow the Attendance tracker (more than 10 minutes late or early).<br>Pick <b>Monthly view</b> for a year, <b>Weekly view</b> for one Monday–Sunday week, <b>Daily view</b> for one month, or <b>Date range</b> for any dates from → to. Hover a bar for the details.</div>
   <div class="controls">
@@ -4078,6 +4091,33 @@ async function chatSend() {
   finally { const sb = $('chatSend'); if (sb) sb.disabled = false; el.focus(); }
 }
 
+/* ---------- Leave log-ins tab: agents with a plotted whole-day leave who still logged in (list only, changes nothing) ---------- */
+function buildVlLogins() {
+  const pick = $('vllMonth'), today = ymd(estNow());
+  if (!pick.value) pick.value = today.slice(0, 7);
+  const [yy, mm] = pick.value.split('-').map(Number), last = new Date(yy, mm, 0).getDate();
+  const idx = lvIdx(), rows = [];
+  for (let n = 1; n <= last; n++) {
+    const date = `${pick.value}-${String(n).padStart(2, '0')}`;
+    if (date > today) break;
+    estData.forEach(r => {
+      const pto = idx.pto.get(normName(r.Name) + '|' + date), shift = shiftFor(r, date);
+      if (!pto || isOff(shift)) return;
+      const form = idx.att.get(normName(r.Name) + '|' + date), loli = loliFor(r, date, shift);
+      let login = form?.loginTime || '', logout = form?.logoutTime || '';
+      if (!login && loli && loli.login != null) login = loliClock(loli.login);
+      if (!logout && loli && loli.logout != null && shiftEnded(shift, date, today) && !(typeof loliOpen === 'function' && loliOpen(r, loli))) logout = typeof loliOutClock === 'function' ? loliOutClock(loli, loli.logout) : loliClock(loli.logout);
+      if (!login && !logout) return;
+      const a = attendanceFor(r, date, today, idx);
+      rows.push({ date, name: r.Name, sup: supAt(r.Name, date, r.Supervisor) || '—', leave: pto.Reason || 'Leave', shift: convertShiftRange(shift), login, logout, as: a.vlWorked ? 'Working day' : 'Leave' });
+    });
+  }
+  rows.sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+  $('vllCount').textContent = `${rows.length} day${rows.length === 1 ? '' : 's'} · ${new Set(rows.map(x => x.name)).size} agent(s)`;
+  $('vllBody').innerHTML = rows.length
+    ? rows.map(x => `<tr><td>${esc(fmtDate(parseYMD(x.date)))}</td><td style="text-align:left">${esc(x.name)}</td><td>${esc(x.sup)}</td><td>${esc(x.leave)}</td><td>${esc(x.shift)}</td><td>${esc(x.login || '—')}</td><td>${esc(x.logout || '—')}</td><td>${x.as}</td></tr>`).join('')
+    : '<tr><td colspan="8" style="text-align:left">No log-ins on plotted leave in this month</td></tr>';
+}
 const TAB_RENDERERS = {
   chatTab: () => chatOpen(),
   lbprrTab: buildLbprr,
@@ -4090,6 +4130,7 @@ const TAB_RENDERERS = {
   calledOffTab: () => buildRecordTable('att'),
   scoreSumTab: buildScoreSummary,
   leaveTrendTab: buildLeaveTrend,
+  vlLoginTab: buildVlLogins,
   agentSumTab: buildAgentSummary,
   trackerTab: buildTracker,
   qaTab: buildQA,
