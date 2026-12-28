@@ -2423,6 +2423,8 @@ html[data-theme=dark] #arTable tr[class*="mo-"] td:not(.nodata){background:color
     <p id="resolveTitle" style="margin:0 0 12px;font-weight:600">Mark the tool issue for <span id="resolveWho"></span> as resolved?</p>
     <label for="resolveName">Your name (optional)</label>
     <input id="resolveName" type="text" maxlength="60" autocomplete="name" style="display:block;width:100%;box-sizing:border-box;margin:4px 0 14px;padding:8px;border:1px solid var(--line,#d1d5db);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit">
+    <label for="resolveEnd">End time (EST)</label>
+    <input id="resolveEnd" type="datetime-local" required style="display:block;width:100%;box-sizing:border-box;margin:4px 0 14px;padding:8px;border:1px solid var(--line,#d1d5db);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit">
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
       <button value="ok">Mark resolved</button>
@@ -4182,24 +4184,30 @@ function renderToolIssues(list, date, mins) {
   const age = ms => { const n = Math.max(0, Math.round(ms / 60000)); return n < 60 ? `${n} min` : `${Math.floor(n / 60)}h ${n % 60}m`; };
   $('toolList').innerHTML = toolError ? emptyItem('#b45309', '⚠️ Could not read the Tools issue tab')
     : !list.length ? emptyItem('#b45309', '🛠️ No tool issues')
-    : list.sort((a, b) => a.start - b.start).map(x => `<li class="ti-open"><strong>${esc(x.name)}</strong><br><small>${esc(x.why)}</small><br><small>Since ${fmtAMPM(toHHMM(new Date(x.start).getUTCHours() * 60 + new Date(x.start).getUTCMinutes()))} EST · ${age(at - x.start)}${x.by ? ' · by ' + esc(x.by) : ''}${x.doneBy ? ' · resolved by ' + esc(x.doneBy) : ''}</small>${x.done ? '' : `<br><button type="button" data-ts="${esc(x.ts)}" data-agent="${esc(x.name)}" onclick="resolveToolIssue(this)">✔ Resolved</button>`}</li>`).join('');
+    : list.sort((a, b) => a.start - b.start).map(x => `<li class="ti-open"><strong>${esc(x.name)}</strong><br><small>${esc(x.why)}</small><br><small>Since ${fmtAMPM(toHHMM(new Date(x.start).getUTCHours() * 60 + new Date(x.start).getUTCMinutes()))} EST · ${age(at - x.start)}${x.by ? ' · by ' + esc(x.by) : ''}${x.doneBy ? ' · resolved by ' + esc(x.doneBy) : ''}</small>${x.done ? '' : `<br><button type="button" data-ts="${esc(x.ts)}" data-agent="${esc(x.name)}" data-start="${x.start}" onclick="resolveToolIssue(this)">✔ Resolved</button>`}</li>`).join('');
 }
 /* Confirm box with an optional name. Resolves to the name ('' if left blank), or null if cancelled */
-function askResolver(agent) {
-  const dlg = $('resolveDlg'), name = $('resolveName');
+function askResolver(agent, start) {
+  const dlg = $('resolveDlg'), name = $('resolveName'), end = $('resolveEnd');
+  /* End time: filled in with the current EST time; it can be moved back, but not before the issue started or into the future */
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  end.value = end.max = `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+  end.min = start ? new Date(+start).toISOString().slice(0, 16) : '';
   $('resolveWho').textContent = agent;
   name.value = ''; dlg.returnValue = '';
   dlg.showModal();
-  return new Promise(done => dlg.addEventListener('close', () => done(dlg.returnValue === 'ok' ? name.value.trim() : null), { once: true }));
+  return new Promise(done => dlg.addEventListener('close', () => done(dlg.returnValue === 'ok' ? { by: name.value.trim(), end: end.value } : null), { once: true }));
 }
 async function resolveToolIssue(btn) {
   if (!TOOL_SCRIPT_URL) return alert('The Resolved button is not connected yet. Deploy the Apps Script and paste its URL into TOOL_SCRIPT_URL.');
   const { ts, agent } = btn.dataset;
-  const resolvedBy = await askResolver(agent);
-  if (resolvedBy === null) return;      // cancelled
+  const answer = await askResolver(agent, btn.dataset.start);
+  if (answer === null) return;          // cancelled
+  const resolvedBy = answer.by, [y, mo, d, h, mi] = answer.end.split(/[-T:]/).map(Number);
+  const endTime = `${mo}/${d}/${y} ${h}:${pad(mi)}:00`;
   btn.disabled = true;
   try {
-    const res = await (await fetch(TOOL_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ timestamp: ts, agent, resolvedBy }) })).json();
+    const res = await (await fetch(TOOL_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ timestamp: ts, agent, resolvedBy, endTime }) })).json();
     if (!res.ok) throw new Error(res.error);
     toolDone.add(ts + '|' + agent);
     runLookup();
