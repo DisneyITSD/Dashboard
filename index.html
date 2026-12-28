@@ -700,6 +700,8 @@ button.trk-ca:hover{color:var(--ink,#111827);border-color:var(--muted,#6b7280)}
 #chatTab.chat-float .chat-main{height:auto;min-height:0}
 #chatTab.chat-float .chat-login{margin:16px auto;max-width:none;width:calc(100% - 32px)}
 @media (max-width:760px){.chat-float{right:8px;left:8px;width:auto!important;bottom:84px}#chatTab.chat-float .chat-side{width:auto;max-height:130px}}
+.cal-day.st-leave.vl-worked{background:#f3e5f5;color:#6a1b9a}
+html[data-theme=dark] .cal-day.st-leave.vl-worked{background:#2e1a3d;color:#e1bee7}
 </style>
 <script>(function(){try{var m=localStorage.getItem('ditsc_theme')||'system';document.documentElement.dataset.theme=(m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light'}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
@@ -5359,6 +5361,9 @@ function attChipsHtml(info, c) {
   return chip('present', `✔ Present: ${c.present}`) + chip('partial', `⏰ Late: ${late}`) + chip('partial', `↘️ Left early: ${early}`) + chip('partial', `⏱ Short hours: ${short}`) +
          chip('absent', `✖ Called off: ${c.absent}${ncns ? ` (NCNS: ${ncns})` : ''}`) + chip('leave', `🌴 Leave: ${c.leave}${halfTxt(c)}`);
 }
+/* Plotted Vacation Leave with a log-in on that shift: the agent did not take the leave. Note only, nothing in the scoring changes */
+const vlNotTakenHtml = a => a.kind === 'leave' && a.code === 'VL' && a.inTime
+  ? '<div class="cal-note" style="font-weight:700">⚠️ VL plotted but not taken (agent logged in)</div>' : '';
 /* Actual log-in / log-out printed in the calendar cell (EST, or converted to PH time when the PH view is on) */
 function calActualHtml(a, c, ph, r) {
   const hm = t => { const m = parseClock(t); return m == null ? '' : toHHMM(m); };
@@ -5491,11 +5496,12 @@ function rosterCalendarHtml({ r, cells, est }, today, ph) {
     const changed = c.shiftChg || c.supChg;
     if (changed) chg++;
     const time = !p ? 'OFF' : ph ? phRange(c.estDate || c.date, p[0], len) + ' PH' : convertShiftRange(c.shift) + ' EST';
-    return `<div data-d="${c.estDate || c.date}" data-a="${esc(r.Name)}" class="cal-day st-${a.kind === 'partial' && dayPctHtml(a).includes('>100.0%</b>') ? 'present has-short' : a.kind}${changed ? ' chg-out' : ''}${c.date === today ? ' is-today' : ''}" title="${esc(ph && c.estDate ? `PH ${fmtDate(parseYMD(c.date))} · EST shift date ${fmtDate(parseYMD(c.estDate))} · ${a.text}` + (a.missed ? ' · ' + missedText(a) : '') + (actualTip(a) ? '\n' + actualTip(a) : '') : trackerTip(a))}">
+    return `<div data-d="${c.estDate || c.date}" data-a="${esc(r.Name)}" class="cal-day st-${a.kind === 'partial' && dayPctHtml(a).includes('>100.0%</b>') ? 'present has-short' : a.kind}${vlNotTakenHtml(a) ? ' vl-worked' : ''}${changed ? ' chg-out' : ''}${c.date === today ? ' is-today' : ''}" title="${esc(ph && c.estDate ? `PH ${fmtDate(parseYMD(c.date))} · EST shift date ${fmtDate(parseYMD(c.estDate))} · ${a.text}` + (a.missed ? ' · ' + missedText(a) : '') + (actualTip(a) ? '\n' + actualTip(a) : '') : trackerTip(a))}">
       <div class="cal-num">${parseYMD(c.date).getDate()}</div>
       ${dayPctBadge(a)}
       <div class="cal-status">${c.shiftChg ? '🔁 ' : ''}${time}</div>
       ${a.kind === 'off' ? '' : `<div class="cal-status cal-short" style="font-size:11px">${d.icon} ${esc(d.text)}</div>`}
+      ${vlNotTakenHtml(a)}
       ${d.missed ? `<div class="cal-note cal-short">${esc(missedText(d))}</div>` : ''}
       ${calActualHtml(a, c, ph, r)}${c.filler ? '' : deniedHtml(r.Name, c.estDate || c.date)}${loliSessHtml(r, c, ph)}${otOffHtml(r, c, ph, otMap.get(normName(r.Name) + '|' + (c.estDate || c.date)))}
       ${d.loggedHrs != null ? `<div class="cal-note${d.gapMin ? ' cal-short' : ''}">⏱ ${fmtHrs(d.loggedHrs)} hrs logged${d.gapMin ? ` · ${fmtHrs(d.gapMin / 60)} logged out` : ''}</div>` : ''}${a.shortDisputed ? `<div class="cal-note">✅ Lost hours dispute approved${a.shortForgivenMin ? ` · ${a.shortForgivenMin} min forgiven` : ''}</div>` : ''}${a.shortKept ? `<div class="cal-note">✅ Lost hours dispute approved, but the log-outs left still count as ${a.gapMin} min (seconds round up)</div>` : ''}${a.shortNoMatch ? '<div class="cal-note">⚠ Lost hours dispute approved, but its times do not match this day’s log-outs, so nothing was forgiven</div>' : ''}${a.otCovered ? `<div class="cal-note">➕ Extra time after the shift covered ${a.otCovered} min</div>` : ''}${halfNoteHtml(a)}
