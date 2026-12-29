@@ -4313,7 +4313,7 @@ function getStatus(r, date, time) {
   if (!working) return null;
 
   const lunch = tm(r['Lunch']);
-  if (lunch != null && c >= lunch && c < lunch + 60) return 'Lunch';
+  if (lunch != null && c >= lunch && c < lunch + 60 && !lunchWorked(r.Name, otDayNum(date) * 1440 + c)) return 'Lunch';
 
   for (const k of breakList(r)) {
     if (c >= k.t && c < k.t + k.len) return 'Break';
@@ -4502,11 +4502,15 @@ const otMapBuild = () => {
 };
 /* Monthly view only: post-shift overtime that follows an OVERNIGHT shift is shown on the day that shift started.
    (The dashboard keeps it on the actual day.) Takes and returns a map of 'name|date' -> { secs, rows }. */
+/* Lunch OT: the agent works through the scheduled lunch, so they are not "on lunch" at that time. abs = day number * 1440 + minutes (EST) */
+function lunchWorked(name, abs) {
+  return otRows(true).some(o => { if (!/lunch/i.test(o.type) || normName(o.name) !== normName(name)) return false; const w = otWindow(o); return !!w && w.startAbs <= abs && abs < w.endAbs; });
+}
 function otShiftMap(src) {
   const out = new Map();
   src.forEach(e => e.rows.forEach(x => {
     let date = x.date;
-    const r0 = /post/i.test(x.type) && x.start != null && estData.find(a => normName(a.Name) === normName(x.name));
+    const r0 = /post|lunch/i.test(x.type) && x.start != null && estData.find(a => normName(a.Name) === normName(x.name));
     if (r0) {
       const prev = addDays(x.date, -1), p = parseShift(shiftFor(rowFor(r0, prev), prev));
       if (p && p[1] < p[0] && x.start < (p[0] + p[1]) / 2) date = prev;
@@ -4692,7 +4696,7 @@ function runLookupRaw() {
       if (k.t > mins && k.t <= mins + 30) upBreaks.push({ name: r.Name, sup: r.Supervisor, time: fmtAMPM(toHHMM(k.t)), ph: phTime(date, k.t), lact: k.lact });
     });
     const lt = tm(r['Lunch']);
-    if (lt != null && lt > mins && lt <= mins + 30) upLunches.push({ name: r.Name, sup: r.Supervisor, time: fmtAMPM(toHHMM(lt)), ph: phTime(date, lt) });
+    if (lt != null && lt > mins && lt <= mins + 30 && !lunchWorked(r.Name, otDayNum(date) * 1440 + lt)) upLunches.push({ name: r.Name, sup: r.Supervisor, time: fmtAMPM(toHHMM(lt)), ph: phTime(date, lt) });
 
     w.push({ name: r.Name, sup: r.Supervisor, type: st.toLowerCase(), tx: txFrom });
     if (listed) dupListed++;
@@ -5139,7 +5143,7 @@ function phoneSlotsRaw(date, step = 15) {
       [...breakList(row).map(k => [k.t, k.lact ? 'x' : 'b', k.len]), [tm(row['Lunch']), 'l', 60]].forEach(([t, type, len]) => {
         if (t == null) return;
         const at = [t - 1440, t, t + 1440].find(x => x >= s.start && x < s.end);
-        if (at != null) items.push({ type, start: at, end: at + len });
+        if (at != null && !(type === 'l' && lunchWorked(r.Name, otDayNum(date) * 1440 + at))) items.push({ type, start: at, end: at + len });
       });
     });
     return { name: r.Name, shifts, items };
@@ -5208,7 +5212,7 @@ function phoneWeekDataRaw(monday, f) {
 
           const at = [t - 1440, t, t + 1440].find(x => x >= s.start && x < s.end);
 
-          if (at != null) items.push({ start: at, end: at + len });
+          if (at != null && !(type === 'l' && lunchWorked(r.Name, otDayNum(ds) * 1440 + at))) items.push({ start: at, end: at + len });
 
         });
 
