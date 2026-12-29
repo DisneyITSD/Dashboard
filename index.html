@@ -4475,16 +4475,11 @@ function otRows(incTx) {
   return out.sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
 }
 const otDayNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
-/* Absolute window of one overtime row. After an OVERNIGHT shift ended (e.g. 7:00 AM) the overtime falls on the next calendar day. */
+/* Absolute window of one overtime row. The Date in the "Overtime" tab is the actual calendar day (EST) the overtime starts. */
 function otWindow(o) {
   if (o.start == null) return null;
-  const r0 = estData.find(x => normName(x.Name) === normName(o.name));
-  let off = 0;
-  if (r0) {
-    const p = parseShift(shiftFor(rowFor(r0, o.date), o.date));
-    if (p && p[1] < p[0] && o.start < (p[0] + p[1]) / 2) off = 1;
-  }
-  const startAbs = (otDayNum(o.date) + off) * 1440 + o.start;
+  const off = 0;
+  const startAbs = otDayNum(o.date) * 1440 + o.start;
   return { off, startAbs, endAbs: startAbs + Math.round(o.secs / 60) };
 }
 /* Overtime breaks as absolute minutes (same scale as otWindow) */
