@@ -4500,6 +4500,22 @@ const otMapBuild = () => {
   otRows().forEach(x => { const k = normName(x.name) + '|' + x.date; const e = m.get(k) || { secs: 0, rows: [] }; e.secs += x.secs; e.rows.push(x); m.set(k, e); });
   return m;
 };
+/* Monthly view only: post-shift overtime that follows an OVERNIGHT shift is shown on the day that shift started.
+   (The dashboard keeps it on the actual day.) Takes and returns a map of 'name|date' -> { secs, rows }. */
+function otShiftMap(src) {
+  const out = new Map();
+  src.forEach(e => e.rows.forEach(x => {
+    let date = x.date;
+    const r0 = /post/i.test(x.type) && x.start != null && estData.find(a => normName(a.Name) === normName(x.name));
+    if (r0) {
+      const prev = addDays(x.date, -1), p = parseShift(shiftFor(rowFor(r0, prev), prev));
+      if (p && p[1] < p[0] && x.start < (p[0] + p[1]) / 2) date = prev;
+    }
+    const k = normName(x.name) + '|' + date, t = out.get(k) || { secs: 0, rows: [] };
+    t.secs += x.secs; t.rows.push(x); out.set(k, t);
+  }));
+  return out;
+}
 /* Monthly view: overtime box inside a day */
 function otCalHtml(map, name, date, ph) {
   const o = map.get(normName(name) + '|' + date);
@@ -4509,7 +4525,7 @@ function otCalHtml(map, name, date, ph) {
     const rng = w ? (ph ? phRange(addDays(x.date, w.off), x.start, dur) + ' PH' : formatTimeRange(toHHMM(x.start), dur) + ' EST') : '';
     return (rng || x.type ? `<small>${esc([rng, x.type].filter(Boolean).join(' · '))}</small>` : '') + otBrkHtml(x, ph, w ? w.off : 0);
   }).join('');
-  return `<div class="cal-ot"><div><span>⏱ Overtime</span><b>${fmtHrs(o.secs / 3600)}</b></div>${lines}</div>`;
+  return `<div class="cal-ot"><div><span>⏱ Overtime${o.rows.some(x => /post/i.test(x.type)) ? ' · Post Shift' : ''}</span><b>${fmtHrs(o.secs / 3600)}</b></div>${lines}</div>`;
 }
 /* Agents whose overtime is running at the selected time */
 function otActiveNow(date, mins) {
@@ -5625,7 +5641,7 @@ setInterval(syncHolidays, 12 * 60 * 60 * 1000);
 
 function rosterCalendarHtml({ r, cells, est }, today, ph) {
   const utMap = new Map(lbprrRows().map(x => [normName(x.name) + '|' + x.date, x]));
-  const otMap = otMapBuild();
+  const otMap = otShiftMap(otMapBuild());
   const lead = (parseYMD(cells[0].date).getDay() + 6) % 7;
   const dows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="cal-dow">${d}</div>`).join('');
   let chg = 0;
