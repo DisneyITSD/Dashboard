@@ -4299,6 +4299,18 @@ function updateClock() {
 /* =====================================================================
    STATUS LOGIC
    ===================================================================== */
+/* Plotted VL but the agent logged in (LOLI Actual): the leave was not taken, so the live dashboard treats them as working */
+function vlWorked(name, date) {
+  const rec = recFor(ptoList, name, date), r0 = rec && estData.find(a => normName(a.Name) === normName(name));
+  if (!r0 || matchType(PTO_TYPES, rec.Reason, PTO_OTHER).code !== 'VL') return false;
+  const r = rowFor(r0, date), shift = shiftFor(r, date);
+  if (isOff(shift)) return false;
+  const lg = loliFor(r, date, shift);
+  return !!lg && lg.login != null;
+}
+const livePto = (name, date) => vlWorked(name, date) ? null : recFor(ptoList, name, date);
+const VL_TAG = ' <span style="font-size:10px;padding:1px 5px;border-radius:8px;background:rgba(23,162,184,.15);color:#17a2b8;font-weight:bold;white-space:nowrap">VL not taken</span>';
+
 function getStatus(r, date, time) {
   const c = im(time);
   let working = false;
@@ -4368,7 +4380,7 @@ function getAgentState(r, day, date) {
     ? { cat: 'OFF', html: '⚫ OFF', order: 99, rank: 4, label: 'OFF', icon: '⚫' }
     : { cat: 'WORKING', html: '✅ Working', order: 9, rank: 3, label: 'Working', icon: '✅' };
 
-  const pto = recFor(ptoList, r.Name, date);
+  const pto = livePto(r.Name, date);
   if (pto) {
     const t = matchType(PTO_TYPES, pto.Reason, { ...PTO_OTHER, label: pto.Reason || 'PTO' });
     state = { cat: 'PTO', html: badge(t), order: 1 + t.order, rank: 1, label: t.label, icon: t.icon };
@@ -4377,6 +4389,7 @@ function getAgentState(r, day, date) {
     const h = halfFor(r.Name, date, r[day]);
     if (h) state = { ...state, half: true, html: `✅ Working <span style="color:#17a2b8;font-weight:bold">· 🌴 ½ day ${esc(h.reason)} (${h.label})</span>` };
   }
+  if (state.cat === 'WORKING' && vlWorked(r.Name, date)) state = { ...state, html: state.html + VL_TAG };
   const co = recFor(calledOffList, r.Name, date);
   if (co) {
     const t = matchType(ATT_TYPES, co.Reason, ATT_OTHER);
@@ -4390,7 +4403,7 @@ function dayInfo(date) {
   return estData.map(r0 => {
     const r = rowFor(r0, date);
     const scheduled = !isOff(r[day]);
-    const leave = scheduled && !!recFor(ptoList, r.Name, date);
+    const leave = scheduled && !!livePto(r.Name, date);
     const absent = scheduled && !leave && !!recFor(calledOffList, r.Name, date);
     const half = scheduled && !leave ? halfFor(r.Name, date, r[day]) : null;      // half-day PTO
     return { r, scheduled, leave, absent, half };
@@ -4665,9 +4678,9 @@ function runLookupRaw() {
     const prevRunning = !!(overnight && mins < prevShift[1]);
     const useDay = dayOn && !prevRunning;
     let listed = false;      // agent already listed under Leave / Absent but still working part of the day (counted once in the % of team)
-    const p = (useDay ? recFor(ptoList, r.Name, date) : null) || [
-      recFor(ptoList, r.Name, date),
-      overnight ? recFor(ptoList, r.Name, addDays(date, -1)) : null
+    const p = (useDay ? livePto(r.Name, date) : null) || [
+      livePto(r.Name, date),
+      overnight ? livePto(r.Name, addDays(date, -1)) : null
     ].find(x => x && isWithinShift(x, r));
 
     /* Half-day PTO: listed all day; the agent counts as Working again outside the covered half */
@@ -4698,7 +4711,7 @@ function runLookupRaw() {
     const lt = tm(r['Lunch']);
     if (lt != null && lt > mins && lt <= mins + 30 && !lunchWorked(r.Name, otDayNum(date) * 1440 + lt)) upLunches.push({ name: r.Name, sup: r.Supervisor, time: fmtAMPM(toHHMM(lt)), ph: phTime(date, lt) });
 
-    w.push({ name: r.Name, sup: r.Supervisor, type: st.toLowerCase(), tx: txFrom });
+    w.push({ name: r.Name, sup: r.Supervisor, type: st.toLowerCase(), tx: txFrom, vl: vlWorked(r.Name, overnight && mins < prevShift[1] ? addDays(date, -1) : date) });
     if (listed) dupListed++;
     if (st === 'Break') {
       const k = breakList(r).find(k => mins >= k.t && mins < k.t + k.len);
@@ -4744,7 +4757,7 @@ function runLookupRaw() {
   currentWorkingAgents = w.map(x => up(x.name));
   awayAgents = new Map([...calledOff.filter(x => x.onNow).map(x => [normName(x.name), 'Absent']), ...pto.filter(x => x.onNow).map(x => [normName(x.name), 'On leave'])]);
 
-  $('workingList').innerHTML = bySup(w, x => `<li class="${x.type}">${esc(x.name)}${x.tx ? ` <span class="tx-badge" title="Temporarily transferred from ${esc(x.tx)}">🔁 ${esc(x.tx)}</span>` : ''}${x.ot ? ' <span class="ot-badge" title="On overtime">OT</span>' : ''}</li>`);
+  $('workingList').innerHTML = bySup(w, x => `<li class="${x.type}">${esc(x.name)}${x.vl ? VL_TAG : ''}${x.tx ? ` <span class="tx-badge" title="Temporarily transferred from ${esc(x.tx)}">🔁 ${esc(x.tx)}</span>` : ''}${x.ot ? ' <span class="ot-badge" title="On overtime">OT</span>' : ''}</li>`);
   $('breakList').innerHTML = b.length ? b.map(x => nameTimeItem('break', x)).join('') : emptyItem('#ff9800', '☕ No ongoing breaks');
   $('lunchList').innerHTML = l.length ? l.map(x => nameTimeItem('lunch', x)).join('') : emptyItem('#dc3545', '🍽️ No ongoing lunches');
   $('upcomingBreakList').innerHTML = upBreaks.length ? upBreaks.map(x => nameTimeItem('', x)).join('') : emptyItem('#ff9800', '☕ No upcoming breaks');
@@ -4918,7 +4931,7 @@ function refreshForecast() {
    ATTENDANCE TIME tab). If no time has been submitted yet, half the shift is assumed missed (same as the Attendance page). */
 function coverageGaps(r, s) {
   const none = { out: false, gaps: [] };
-  if (recFor(ptoList, r.Name, s.date)) return { out: true, gaps: [] };
+  if (livePto(r.Name, s.date)) return { out: true, gaps: [] };
   const hf = halfFor(r.Name, s.date, shiftFor(r, s.date)), hg = hf ? [[s.start + hf.off, s.start + hf.off + hf.len]] : [];      // half-day PTO: out only for the covered half
   const co = recFor(calledOffList, r.Name, s.date);
   const ent = timeEntries().get(normName(r.Name) + '|' + s.date);
@@ -4950,23 +4963,23 @@ function coverageSlotsRaw(date) {
   /* Overtime adds to Actual (not Expected): an agent whose overtime covers the interval counts once, in the team they are on at that minute */
   const pKeys = new Set(estData.map(r => normName(r.Name)));
   const otWins = otRows(true).map(o => ({ o, w: otWindow(o) })).filter(x => x.w && pKeys.has(normName(x.o.name))
-    && !recFor(ptoList, x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
+    && !livePto(x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
   const slots = [];
   for (let m = 0; m < 1440; m += 30) {
-    let expected = 0, available = 0, ot = 0;
+    let expected = 0, available = 0, ot = 0, vl = 0;
     const here = new Set(), at = txDay(date, m);
     people.forEach(p => {
       const s = p.shifts.find(x => x.start <= m && m < x.end);
       if (!s) return;
       if (!inTeamAt(p.name, at)) return;
       expected++;
-      if (!s.out && !s.gaps.some(([a, b]) => m >= a && m < b)) { available++; here.add(normName(p.name)); }
+      if (!s.out && !s.gaps.some(([a, b]) => m >= a && m < b)) { available++; here.add(normName(p.name)); if (vlWorked(p.name, s.date)) vl++; }
     });
     otWins.forEach(({ o, w }) => {
       const k = normName(o.name);
       if (w.startAbs <= at && at < w.endAbs && !here.has(k) && inTeamAt(o.name, at)) { here.add(k); available++; ot++; }
     });
-    slots.push({ time: toHHMM(m), expected, available, ot });
+    slots.push({ vl, time: toHHMM(m), expected, available, ot });
   }
   return slots;
 }
@@ -5120,7 +5133,7 @@ function buildCoverageTimeline() {
       ? 'background:#ffebee;color:#c62828;border:1px solid #e57373;border-left:4px solid #c62828'
       : 'background:transparent;border:1px solid var(--border);border-left:4px solid var(--border)';
     return `<div style="padding:8px 10px;border-radius:8px;${style};font-size:13px">
-      <strong>${fmtAMPM(s.time)}</strong> &nbsp;&nbsp; Expected: <strong>${s.expected}</strong> &nbsp;|&nbsp; Actual: <strong>${s.available}</strong>${s.ot ? ` <span style="opacity:.75">(incl. ${s.ot} OT)</span>` : ''}</div>`;
+      <strong>${fmtAMPM(s.time)}</strong> &nbsp;&nbsp; Expected: <strong>${s.expected}</strong> &nbsp;|&nbsp; Actual: <strong>${s.available}</strong>${s.ot ? ` <span style="opacity:.75">(incl. ${s.ot} OT)</span>` : ''}${s.vl ? ` <span style="color:#17a2b8;font-weight:bold">(incl. ${s.vl} VL not taken)</span>` : ''}</div>`;
   }).join('');
 
   $('coverageTimelinePanel').innerHTML = `
@@ -5151,18 +5164,18 @@ function phoneSlotsRaw(date, step = 15) {
   /* Overtime: an agent whose overtime covers the interval is on shift and active on phones (counted once, in the team they are on at that minute) */
   const pKeys = new Set(estData.map(r => normName(r.Name)));
   const otWins = otRows(true).map(o => { const w = otWindow(o); return { o, w, bk: w ? otBrkAbs(o, w.startAbs) : [] }; }).filter(x => x.w && pKeys.has(normName(x.o.name))
-    && !recFor(ptoList, x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
+    && !livePto(x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
   const slots = [];
   for (let m = 0; m < 1440; m += step) {
     let expected = 0, onShift = 0;
-    const br = [], lu = [], lx = [], away = new Set(), otNames = [], here = new Set(), at = txDay(date, m);
+    const br = [], lu = [], lx = [], vlNames = [], away = new Set(), otNames = [], here = new Set(), at = txDay(date, m);
     people.forEach(p => {
       const s = p.shifts.find(x => x.start <= m && m < x.end);
       if (!s) return;
       if (!inTeamAt(p.name, at)) return;
       expected++;
       if (s.out || s.gaps.some(([a, b]) => m >= a && m < b)) return;      // leave, called off, late or left early
-      onShift++; here.add(normName(p.name));
+      onShift++; here.add(normName(p.name)); if (vlWorked(p.name, s.date)) vlNames.push(p.name);
       p.items.filter(i => i.start < m + step && i.end > m).forEach(i => {
         (i.type === 'b' ? br : i.type === 'l' ? lu : lx).push(p.name);
         away.add(p.name);
@@ -5178,7 +5191,7 @@ function phoneSlotsRaw(date, step = 15) {
     });
     const byName = (a, b) => a.localeCompare(b);
     slots.push({ time: toHHMM(m), expected, onShift, br: br.sort(byName), lu: lu.sort(byName), lx: lx.sort(byName),
-                 away: away.size, active: onShift - away.size, ot: otNames.length, otNames: otNames.sort(byName) });
+                 away: away.size, active: onShift - away.size, ot: otNames.length, otNames: otNames.sort(byName), vlNames: vlNames.sort(byName) });
   }
   return slots;
 }
@@ -5345,7 +5358,7 @@ function buildPhoneCoverage() {
   const cells = slots.map(s => {
     const cls = !s.onShift ? 'lc-0' : isLow(s) ? 'pc-low' : 'pc-ok';
     const away = [s.br.length ? `☕ ${s.br.length}` : '', s.lu.length ? `🍽️ ${s.lu.length}` : '', s.lx.length ? `🍼 ${s.lx.length}` : ''].filter(Boolean).join(' · ');
-    const detail = nameLine('☕', 'Break', s.br) + nameLine('🍽️', 'Lunch', s.lu) + nameLine('🍼', 'Lactation', s.lx) + nameLine('⏱', 'Overtime', s.otNames || []);
+    const detail = nameLine('☕', 'Break', s.br) + nameLine('🍽️', 'Lunch', s.lu) + nameLine('🍼', 'Lactation', s.lx) + nameLine('⏱', 'Overtime', s.otNames || []) + nameLine('🌴', 'VL not taken (logged in)', s.vlNames || []);
     return `<div class="lc-cell pc-cell ${cls}" onclick="this.querySelector('.pc-names')?.toggleAttribute('hidden')">
       <div class="pc-main"><strong>${fmtAMPM(s.time)}</strong><span>📞 <b>${s.active}</b></span></div>
       <small>On shift ${s.onShift}${s.ot ? ` (incl. ${s.ot} OT)` : ''}${away ? ` &nbsp;−&nbsp; ${away}` : ''}${s.expected !== s.onShift ? ` &nbsp;·&nbsp; Expected ${s.expected}` : ''}</small>
@@ -7164,7 +7177,7 @@ function buildShiftChanges(date, mins, supFilter) {
     .filter(r => supFilter === ALL || r.Supervisor === supFilter)
     .map(r => ({
       r,
-      shifts: shiftsAround(r, date).filter(s => !recFor(ptoList, r.Name, s.date) && !recFor(calledOffList, r.Name, s.date))
+      shifts: shiftsAround(r, date).filter(s => !livePto(r.Name, s.date) && !recFor(calledOffList, r.Name, s.date))
     }));
 
   const coming = [], going = [];
@@ -7191,7 +7204,7 @@ function buildShiftChanges(date, mins, supFilter) {
   /* Overtime counts too: an agent whose overtime covers the slot is counted once, in the team they are on at that minute */
   const pKeys = new Set(people.map(p => normName(p.r.Name)));
   const otWins = otRows(true).map(o => ({ o, w: otWindow(o) })).filter(x => x.w && pKeys.has(normName(x.o.name))
-    && !recFor(ptoList, x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
+    && !livePto(x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
   for (let t = first; t <= first + WINDOW; t += 30) {
     const at = txDay(date, t);
     const here = new Set(people.filter(p => p.shifts.some(s => s.start <= t && t < s.end) && inTeamAt(p.r.Name, at)).map(p => normName(p.r.Name)));
