@@ -5451,6 +5451,7 @@ function buildScheduleView() {
   const siteByName = new Map(estData.filter(r => r.Site).map(r => [normName(r.Name), r.Site]));
 
   const dayRows = source
+    .filter(r => !afterEnd(r, date) && !afterEnd(estData.find(a => normName(a.Name) === normName(r.Name)), date))   // past their End Date: not listed at all
     .map(r => isPH ? (notEmployed(r, date) ? { ...r, [day]: 'OFF' } : r) : rowFor(r, date))
     .map(r => r.Site ? r : { ...r, Site: siteByName.get(normName(r.Name)) || dailyFor(r, date)?.site || '' })   // PH tab may have no Site column: borrow it from the ET roster
     .filter(r => (sup === ALL || r.Supervisor === sup) && (site === siteAll || r.Site === site) && (!q || up(r.Name).includes(q)))
