@@ -4289,8 +4289,15 @@ function updateClock() {
     .formatToParts(now).find(p => p.type === 'timeZoneName').value;
   const t = { hour: '2-digit', minute: '2-digit' }, d = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
 
+  /* Other US time zones. The names (CST / CDT and so on) switch with daylight saving time on their own */
+  const zone = tz => {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, ...t, timeZoneName: 'short' }).format(now);
+    return `<span style="white-space:nowrap">${p} · ${part(tz, d)}</span>`;
+  };
+  const usZones = `${FLAG.us}${zone('America/Chicago')}<br>${FLAG.us}${zone('America/Los_Angeles')}<br>`;
   const html =
     `${FLAG.us}${part('America/New_York', t)} ${tzName} · ${part('America/New_York', d)}<br>` +
+    usZones +
     `${FLAG.ph}${part('Asia/Manila', t)} PHT · ${part('Asia/Manila', d)}`;
   const el = $('liveClock');
   if (el._html !== html) { el._html = html; el.innerHTML = html; }
