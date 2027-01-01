@@ -4473,6 +4473,8 @@ const otSecs = v => {
   const s = utSecs(v); if (s != null) return s;
   const t = clean(v); return /^\d+(\.\d+)?$/.test(t) ? Math.round(parseFloat(t) * 3600) : null;      // "2:00:00" or a plain number of hours
 };
+/* Open overtime slots ("OT 1", "OT 2" ... = Phone; "OT Chat 1" = Chat) are not on the roster but still add to Actual */
+const otSlotTeam = n => { const m = /^\s*OT\s*(phone|chat)?\s*\d+\s*$/i.exec(String(n ?? '')); return m ? (/chat/i.test(m[1] || '') ? 'Chat' : 'Phone') : ''; };
 function otRows(incTx) {
   const rows = otRaw;
   const h = rows.findIndex(r => r.some(x => /agent/i.test(clean(x))) && r.some(x => /date/i.test(clean(x)))
@@ -4485,7 +4487,7 @@ function otRows(incTx) {
   rows.slice(h + 1).forEach(r => {
     const name = clean(r[c.name]), date = parseLoliDate(r[c.date]);
     if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-    if (curTeam !== 'All' && (teamIdx.get(normName(name)) || 'Phone') !== curTeam && !(incTx && txAll().by.has(normName(name)))) return;   // incTx: keep transferred agents, the caller checks their team at that minute
+    if (curTeam !== 'All' && (otSlotTeam(name) || teamIdx.get(normName(name)) || 'Phone') !== curTeam && !(incTx && txAll().by.has(normName(name)))) return;   // incTx: keep transferred agents, the caller checks their team at that minute
     const s = c.start >= 0 ? parseLoliClock(r[c.start]) : null, e = c.end >= 0 ? parseLoliClock(r[c.end]) : null;
     let secs = s != null && e != null && s !== e ? ((e - s + 1440) % 1440) * 60 : null;      // the Start - End window wins; the OT Hours cell is only used when a time is missing
     if (secs == null && c.hrs >= 0) secs = otSecs(r[c.hrs]);
@@ -4615,7 +4617,7 @@ function txAll() {
 const txDay = (date, m) => otDayNum(date) * 1440 + m;                      // absolute minute of minute m on a date
 const txAt = (name, abs) => (txAll().by.get(normName(name)) || []).find(x => x.startAbs <= abs && abs < x.endAbs) || null;
 const effTeam = (name, abs) => { const t = txAt(name, abs); return t ? t.to : (teamIdx.get(normName(name)) || 'Phone'); };
-const inTeamAt = (name, abs) => curTeam === 'All' || effTeam(name, abs) === curTeam;
+const inTeamAt = (name, abs) => curTeam === 'All' || (otSlotTeam(name) || effTeam(name, abs)) === curTeam;
 const txTouches = (date, span = 1) => { const a = otDayNum(date) * 1440; return txAll().rows.some(x => x.startAbs < a + (span + 1) * 1440 && x.endAbs > a - 1440); };
 /* While a page is being built, load BOTH teams' data (so an agent moved in from the other team has a schedule, breaks and leave records),
    then every count keeps only the agents whose team AT THAT MINUTE is the team on screen. Only runs when a transfer touches the date. */
@@ -4969,7 +4971,7 @@ function coverageSlotsRaw(date) {
   }));
   /* Overtime adds to Actual (not Expected): an agent whose overtime covers the interval counts once, in the team they are on at that minute */
   const pKeys = new Set(estData.map(r => normName(r.Name)));
-  const otWins = otRows(true).map(o => ({ o, w: otWindow(o) })).filter(x => x.w && pKeys.has(normName(x.o.name))
+  const otWins = otRows(true).map(o => ({ o, w: otWindow(o) })).filter(x => x.w && (pKeys.has(normName(x.o.name)) || otSlotTeam(x.o.name))
     && !livePto(x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
   const slots = [];
   for (let m = 0; m < 1440; m += 30) {
@@ -5170,7 +5172,7 @@ function phoneSlotsRaw(date, step = 15) {
   });
   /* Overtime: an agent whose overtime covers the interval is on shift and active on phones (counted once, in the team they are on at that minute) */
   const pKeys = new Set(estData.map(r => normName(r.Name)));
-  const otWins = otRows(true).map(o => { const w = otWindow(o); return { o, w, bk: w ? otBrkAbs(o, w.startAbs) : [] }; }).filter(x => x.w && pKeys.has(normName(x.o.name))
+  const otWins = otRows(true).map(o => { const w = otWindow(o); return { o, w, bk: w ? otBrkAbs(o, w.startAbs) : [] }; }).filter(x => x.w && (pKeys.has(normName(x.o.name)) || otSlotTeam(x.o.name))
     && !livePto(x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
   const slots = [];
   for (let m = 0; m < 1440; m += step) {
@@ -7213,7 +7215,7 @@ function buildShiftChanges(date, mins, supFilter) {
   const first = Math.floor(mins / 30) * 30;
   /* Overtime counts too: an agent whose overtime covers the slot is counted once, in the team they are on at that minute */
   const pKeys = new Set(people.map(p => normName(p.r.Name)));
-  const otWins = otRows(true).map(o => ({ o, w: otWindow(o) })).filter(x => x.w && pKeys.has(normName(x.o.name))
+  const otWins = otRows(true).map(o => ({ o, w: otWindow(o) })).filter(x => x.w && (pKeys.has(normName(x.o.name)) || otSlotTeam(x.o.name))
     && !livePto(x.o.name, x.o.date) && !recFor(calledOffList, x.o.name, x.o.date));
   for (let t = first; t <= first + WINDOW; t += 30) {
     const at = txDay(date, t);
@@ -7334,7 +7336,7 @@ function lbprrRows() {
       o.brk = utFmt(b);
       o.rest = x ? utFmt(x) : '';
     }
-    if (curTeam !== 'All' && (teamIdx.get(normName(name)) || 'Phone') !== curTeam) return;      // follows the Phone / Chat switch (team from the roster, else Phone)
+    if (curTeam !== 'All' && (otSlotTeam(name) || teamIdx.get(normName(name)) || 'Phone') !== curTeam) return;      // follows the Phone / Chat switch (team from the roster, else Phone)
     out.push(o);
   });
   return out.sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
@@ -8240,9 +8242,14 @@ const SUM_BANDS = { att: [95, 91], qa: [95, 85], total: [85, 60], fcr: [10, 6] }
 const BAND_COL = { good: '#28a745', mid: '#ff9800', low: '#dc3545' };
 const bandOf = (k, v) => v == null ? '' : v >= SUM_BANDS[k][0] ? 'good' : v >= SUM_BANDS[k][1] ? 'mid' : 'low';
 
-function summaryData() {
+/* Month cell of a score tab -> YYYY-MM. Without a year in the cell: months up to this one are this year, later ones last year */
+function sumRowYm(label) { const n = estNow(), y = n.getFullYear(), t = String(label ?? '');
+  for (let mo = 1; mo <= 12; mo++) { const yr = /\b20\d{2}\b/.test(t) ? +t.match(/\b20\d{2}\b/)[0] : (mo <= n.getMonth() + 1 ? y : y - 1), ym = `${yr}-${pad(mo)}`; if (ssMonthMatches(t, ym)) return ym; }
+  return ''; }
+const sumYearOf = ym => String(ym).slice(0, 4);
+function summaryData(withLastYear) {
   const now = estNow(), today = ymd(now), year = now.getFullYear();
-  const yms = Array.from({ length: now.getMonth() + 1 }, (_, i) => `${year}-${pad(i + 1)}`);
+  const yms = [...(withLastYear ? Array.from({ length: 12 }, (_, i) => `${year - 1}-${pad(i + 1)}`) : []), ...Array.from({ length: now.getMonth() + 1 }, (_, i) => `${year}-${pad(i + 1)}`)];
   const idx = { pto: indexRecords(ptoList), att: indexAttendance(calledOffList, attTimeList) };
   const agents = estData.map(r => ({ name: r.Name, sup: r.Supervisor || 'Unassigned', m: {} }));
   const byKey = new Map(agents.map(a => [normName(a.name), a]));
@@ -8260,9 +8267,8 @@ function summaryData() {
     }
     agents[n].m[ym] = a;
   }));
-  const ymOf = Object.fromEntries(yms.map(ym => [sumMonthName(ym), ym]));
-  const slot = (monthCell, agentCell) => {
-    const ym = ymOf[String(monthCell ?? '').toLowerCase().trim()], a = byKey.get(normName(agentCell));
+    const slot = (monthCell, agentCell) => {
+    const ym = sumRowYm(monthCell), a = byKey.get(normName(agentCell));
     return ym && a ? a.m[ym] : null;
   };
 
@@ -8361,11 +8367,13 @@ const AGSUM_KEY = 'ditsc_sup_agsum_agent';   // the chosen agent is remembered o
 /* Team average of one column: the mean of every agent's (already combined) value */
 
 function renderAgSumMonthPicker() {
-  const yms = agSumMonths, allOn = yms.length > 1 && yms.every(m => agSumSel.has(m));
+  const yms = agSumMonths, cy = String(estNow().getFullYear()), cur = yms.filter(m => sumYearOf(m) === cy), prev = yms.filter(m => sumYearOf(m) !== cy);
+  const only = list => list.length > 0 && agSumSel.size === list.length && list.every(m => agSumSel.has(m)), allOn = only(cur) && cur.length > 1, prevOn = only(prev);
   $('agSumMonthPanel').innerHTML =
     `<label class="ytd"><input type="checkbox" data-ytd ${allOn ? 'checked' : ''}> 📅 Year to date</label>` +
-    yms.map(m => `<label><input type="checkbox" data-m="${esc(m)}" ${agSumSel.has(m) ? 'checked' : ''}> ${esc(qaYmLabel(m))}</label>`).join('');
-  $('agSumMonthBtn').textContent = (allOn ? 'Year to date' : agSumSel.size === 1 ? qaYmLabel([...agSumSel][0]) : `${agSumSel.size} months`) + ' ▾';
+    (prev.length ? `<label class="ytd"><input type="checkbox" data-prev ${prevOn ? 'checked' : ''}> 📅 All of ${+cy - 1}</label>` : '') +
+    [...cur, ...prev].map(m => `<label><input type="checkbox" data-m="${esc(m)}" ${agSumSel.has(m) ? 'checked' : ''}> ${esc(qaYmLabel(m))}</label>`).join('');
+  $('agSumMonthBtn').textContent = (allOn ? 'Year to date' : prevOn ? `All of ${+cy - 1}` : agSumSel.size === 1 ? qaYmLabel([...agSumSel][0]) : `${agSumSel.size} months`) + ' ▾';
 }
 function wireAgSum() {
   if (agSumWired) return;
@@ -8375,7 +8383,9 @@ function wireAgSum() {
   document.addEventListener('click', () => $('agSumMonthPanel').hidden = true);
   $('agSumMonthPanel').addEventListener('change', e => {
     const t = e.target, yms = agSumMonths;
-    if (t.dataset.ytd !== undefined) agSumSel = t.checked ? new Set(yms) : new Set([yms[yms.length - 1]]);
+    const cy = String(estNow().getFullYear()), last = [yms[yms.length - 1]];
+    if (t.dataset.ytd !== undefined) agSumSel = new Set(t.checked ? yms.filter(m => sumYearOf(m) === cy) : last);
+    else if (t.dataset.prev !== undefined) agSumSel = new Set(t.checked ? yms.filter(m => sumYearOf(m) !== cy) : last);
     else if (t.dataset.m) {
       t.checked ? agSumSel.add(t.dataset.m) : agSumSel.delete(t.dataset.m);
       if (!agSumSel.size) agSumSel.add(t.dataset.m);               // always keep at least one month
@@ -8496,7 +8506,7 @@ function buildAgentSummary() {
   if (!box) return;
   wireAgSum();
   if (!estData.length) { box.innerHTML = '<div class="empty" style="--c:#6c757d">Loading data...</div>'; if ($('agSumSchedule')) $('agSumSchedule').hidden = true; return; }
-  const D = summaryData();
+  const D = summaryData(true);
   agSumMonths = D.yms;
   /* Agent list (shares the choice of "My attendance") */
   let saved = ''; try { saved = localStorage.getItem(AGSUM_KEY) || ''; } catch (e) {}
@@ -8526,9 +8536,10 @@ function buildAgentSummary() {
   try { localStorage.setItem(AGSUM_KEY, a.name); } catch (e) {}
 
   const selYm = D.yms.filter(m => agSumSel.has(m)), multi = selYm.length > 1;
-  const periodLabel = selYm.length === D.yms.length && multi ? 'Year to date' : multi ? `${selYm.length} months` : qaYmLabel(selYm[0]);
-  const mNames = new Set(selYm.map(sumMonthName));
-  const inSel = (r, i) => i < 0 || mNames.has(String(r[i] || '').toLowerCase().trim());
+  const cy = String(estNow().getFullYear()), whole = y => { const l = D.yms.filter(m => sumYearOf(m) === y); return l.length === selYm.length && l.every(m => agSumSel.has(m)); };
+  const periodLabel = multi && whole(cy) ? 'Year to date' : multi && whole(String(cy - 1)) ? `All of ${cy - 1}` : multi ? `${selYm.length} months` : qaYmLabel(selYm[0]);
+  const ymSel = new Set(selYm);
+  const inSel = (r, i) => i < 0 || ymSel.has(sumRowYm(r[i]));
 
   /* Overall Metric Scorecard data (used by the cards and the table below) */
   const cI = mcsI, keysAll = mcsHeads.map(mcsKey);
