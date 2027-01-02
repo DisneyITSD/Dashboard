@@ -3034,6 +3034,9 @@ function collapseSchedVersions(rows) {
   const add = (s, n) => { const dt = parseYMD(s); dt.setDate(dt.getDate() + n); return ymd(dt); };
   rows.forEach(r => { const k = normName(r.Name); if (!by.has(k)) by.set(k, []); by.get(k).push(r); });
   by.forEach(all => {
+    /* An End Date on ANY row of the agent counts, so a duplicate blank row can't cancel it (unless a later Start Date shows a rehire) */
+    const end = all.map(r => r.EndDate).filter(Boolean).sort().pop();
+    if (end && !all.some(r => r.StartDate > end)) all.forEach(r => r.EndDate = end);
     const last = new Map(); all.forEach(r => last.set(r.StartDate || '', r));      // rows with the same Start Date (or none): the one lower in the sheet is the newer, only it is used
     const list = [...last.values()];
     if (list.length < 2) { out.push(list[0]); return; }
@@ -5786,6 +5789,7 @@ function buildRosterView() {
       };
     }), ph, days)
   })).filter(x =>
+    !afterEnd(x.r, days[0]) &&   // left before this month: not listed
     (!q || up(x.r.Name).includes(q)) &&
     (sup === ALL || x.cells.some(c => c.sup === sup)) &&
     (!onlyChanged || x.cells.some(c => c.shiftChg || c.supChg)))
